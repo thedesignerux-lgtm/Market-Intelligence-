@@ -203,3 +203,17 @@ Es la misma filosofía que el ADR-0014: preferir pararse a producir algo que par
 6. **No se toca nada importado**: tablas nuevas; `source_records` y `entities` quedan igual.
 
 **Consecuencias.** 2.416 de 8.159 clubes clasificados con evidencia (587 con varias modalidades), 5.743 «Sin clasificar», de ellos 609 con sugerencia por el nombre. E-bike y Urbano no aparecen en ninguna fuente actual. Subir la cobertura exige fuentes nuevas, no reglas más laxas: el siguiente paso natural es leer las webs de los clubes desde el worker (método `web`, ya previsto en el modelo) respetando robots.txt.
+
+## ADR-0018 · Las tiendas también tienen modalidades, con las mismas reglas
+
+**Contexto.** Para emparejar clubes con tiendas afines (un club de MTB con una tienda especializada en MTB) las tiendas necesitan la misma clasificación. Las 1.718 tiendas vienen solo de OpenStreetMap: sin registros oficiales, pocas descripciones (52) y 576 webs cuyo contenido no está guardado. Lo que sí declaran algunas son servicios: `service:bicycle:ebike=yes` (52), `service:bicycle:mtb=yes` (31), `service:bicycle:electric_bikes=yes` (4).
+
+**Decisión.** Mismo modelo que el ADR-0017, sin tablas nuevas:
+
+- `discipline_scope()` define en un solo sitio qué tipos se clasifican (club y comercio). La usan la clasificación, la revisión manual y los filtros «Sin clasificar».
+- Nuevos términos de OpenStreetMap: `service:bicycle:<modalidad>=yes` (ebike, mtb, road, bmx, gravel, cargo/folding/city → urbano…) con confianza 0,80 (urbano 0,70).
+- Nuevas palabras clave para descripciones: «bicis de carretera», «racing bikes», «montain bike» (errata habitual), «plegables», «bicis de carga», «ciclologística».
+- `exclude_if` también se aplica a descripciones y nombres: «enduro» no cuenta en una tienda de motos (`shop=motorcycle`) ni en un texto que habla de motos.
+- El nombre sigue siendo solo una sugerencia.
+
+**Consecuencias.** 79 de 1.718 tiendas clasificadas (E-bike 57, MTB 32, Carretera 4, Urbano 3, Cicloturismo 2, BMX 1, Enduro/DH 1); 21 con sugerencia por el nombre. Los clubes no cambian (2.416). La cobertura de tiendas es baja porque OpenStreetMap apenas describe la especialidad: la palanca real son sus webs (576), que el modelo ya admite con el método `web`.

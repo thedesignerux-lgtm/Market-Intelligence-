@@ -104,9 +104,10 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
   ]);
   const roles = rolesRes.data;
 
-  // Modalidades ciclistas (solo clubes): resultado, evidencias y revisión manual.
+  // Modalidades ciclistas (clubes y tiendas): resultado, evidencias y revisión manual.
   const isClub = e.entity_type === "club";
-  const [discRes, evRes, revRes] = isClub
+  const classifiable = isClub || e.entity_type === "comercio";
+  const [discRes, evRes, revRes] = classifiable
     ? await Promise.all([
         supabase.from("entity_disciplines").select("discipline_id, confidence, origin").eq("entity_id", id),
         supabase
@@ -244,13 +245,15 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
             </dl>
           </section>
 
-          {isClub && (
+          {classifiable && (
             <section aria-labelledby="modalidades">
               <h2 id="modalidades" className="text-[16px] font-semibold">
                 Modalidades ciclistas
               </h2>
               <p className="mt-1 text-[13px] text-ink-soft">
-                Se asignan con evidencias de las fuentes (registros oficiales, OpenStreetMap, descripciones). El nombre del club solo sugiere.
+                {isClub
+                  ? "Las que practica el club. Se asignan con evidencias de las fuentes (registros oficiales, OpenStreetMap, descripciones). El nombre solo sugiere."
+                  : "En las que está especializada la tienda. Se asignan con evidencias de OpenStreetMap (servicios declarados y descripción). El nombre solo sugiere."}
               </p>
               <div className="panel mt-3 flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center gap-2">
@@ -307,6 +310,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
                   <div className="border-t border-line pt-4">
                     <DisciplinesForm
                       entityId={e.id}
+                      kind={isClub ? "club" : "tienda"}
                       options={Object.entries(DISCIPLINES).map(([id, label]) => ({ id, label }))}
                       selected={assigned.map((a) => a.discipline_id)}
                       suggested={suggestedByName}

@@ -34,7 +34,15 @@ insert into t_fx values
      '{"especialidades": ["ENDURO"], "modalidades": ["CICLISMO", "MOTOCICLISMO"]}'),
   ('enduro',    '41000000-0000-0000-0000-000000000006', 'club', 'PRUEBA Club Montaña Enduro', 'registro_andalucia',
      '{"Deporte": "CICLISMO", "Otros deportes": "[ENDURO, CICLOTURISMO]"}'),
-  ('tienda',    '41000000-0000-0000-0000-000000000007', 'comercio', 'PRUEBA Tienda BTT', 'red_galicia',
+  ('tienda',    '41000000-0000-0000-0000-000000000007', 'comercio', 'PRUEBA Tienda Electrica', 'osm',
+     '{"tags": {"shop": "bicycle", "service:bicycle:ebike": "yes", "service:bicycle:mtb": "yes", "service:bicycle:repair": "yes"}}'),
+  ('tienda_moto', '41000000-0000-0000-0000-000000000008', 'comercio', 'PRUEBA Tienda Motos', 'osm',
+     '{"tags": {"shop": "motorcycle", "description": "Enduro, motos y algunas bicis"}}'),
+  ('tienda_nombre', '41000000-0000-0000-0000-000000000009', 'comercio', 'PRUEBA E-Bike Centro', 'osm',
+     '{"tags": {"shop": "bicycle"}}'),
+  ('tienda_desc', '41000000-0000-0000-0000-000000000010', 'comercio', 'PRUEBA Tienda Plegables', 'osm',
+     '{"tags": {"shop": "bicycle", "description": "Venta de bicicletas plegables y de carga"}}'),
+  ('comunidad', '41000000-0000-0000-0000-000000000011', 'comunidad', 'PRUEBA Comunidad BTT', 'red_galicia',
      '{"especialidades": ["BICICLETA MONTAÑA (BTT)"]}');
 
 insert into public.entities (id, entity_type, name, normalized_name)
@@ -73,8 +81,21 @@ select pg_temp.check('«Enduro» sin motor cuenta con confianza media; varias mo
   (select ds = array['cicloturismo', 'enduro_dh'] from v_disc where k = 'enduro')
   and (select confidence = 0.60 from public.entity_disciplines where entity_id = '41000000-0000-0000-0000-000000000006' and discipline_id = 'enduro_dh'),
   (select ds::text from v_disc where k = 'enduro'));
-select pg_temp.check('las tiendas no reciben modalidades',
-  (select ds is null from v_disc where k = 'tienda'));
+select pg_temp.check('tienda: service:bicycle:ebike y :mtb de OpenStreetMap → E-bike y MTB',
+  (select ds = array['ebike', 'mtb'] from v_disc where k = 'tienda'), (select ds::text from v_disc where k = 'tienda'));
+select pg_temp.check('tienda: la evidencia muestra la etiqueta de OpenStreetMap',
+  exists (select 1 from public.entity_discipline_evidence where entity_id = '41000000-0000-0000-0000-000000000007'
+           and discipline_id = 'ebike' and method = 'osm' and matched_text = 'service:bicycle:ebike=yes'));
+select pg_temp.check('tienda de motos: «enduro» en la descripción no cuenta',
+  (select ds is null from v_disc where k = 'tienda_moto'), (select ds::text from v_disc where k = 'tienda_moto'));
+select pg_temp.check('tienda: solo el nombre «E-Bike» → sin clasificar con sugerencia',
+  (select ds is null from v_disc where k = 'tienda_nombre')
+  and exists (select 1 from public.entity_discipline_evidence where entity_id = '41000000-0000-0000-0000-000000000009'
+               and discipline_id = 'ebike' and method = 'nombre'));
+select pg_temp.check('tienda: «plegables y de carga» en la descripción → ciclismo urbano',
+  (select ds = array['urbano'] from v_disc where k = 'tienda_desc'), (select ds::text from v_disc where k = 'tienda_desc'));
+select pg_temp.check('las comunidades no reciben modalidades',
+  (select ds is null from v_disc where k = 'comunidad'));
 select pg_temp.check('los datos importados no se modifican',
   (select bool_and(sr.payload = f.payload and sr.payload_hash = md5(f.payload::text))
      from t_fx f join public.source_records sr on sr.id = f.id));
@@ -114,11 +135,14 @@ exception when insufficient_privilege then
   insert into t_results values ('un lector no puede clasificar', true, null);
 end $$;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c4';
+select public.set_entity_disciplines('41000000-0000-0000-0000-000000000009', array['ebike', 'urbano']);
+select pg_temp.check('comercial confirma a mano las modalidades de una tienda',
+  (select ds = array['ebike', 'urbano'] from v_disc where k = 'tienda_nombre'));
 do $$ begin
-  perform public.set_entity_disciplines('41000000-0000-0000-0000-000000000007', array['mtb']);
-  insert into t_results values ('una tienda no se puede clasificar', false, null);
+  perform public.set_entity_disciplines('41000000-0000-0000-0000-000000000011', array['mtb']);
+  insert into t_results values ('una comunidad no se puede clasificar', false, null);
 exception when others then
-  insert into t_results values ('una tienda no se puede clasificar', true, null);
+  insert into t_results values ('una comunidad no se puede clasificar', true, null);
 end $$;
 
 -- 4. Filtros y búsqueda ------------------------------------------------------------------
@@ -127,10 +151,10 @@ select pg_temp.check('el lector ve las modalidades',
   (select count(*) from public.entity_disciplines where entity_id = '41000000-0000-0000-0000-000000000001') = 3);
 select pg_temp.check('búsqueda por modalidad MTB devuelve los clubes con MTB',
   (select array_agg(name order by name) from public.search_entities('40000000-0000-0000-0000-000000000001', p_q => 'prueba', p_disciplines => array['mtb'], p_limit => 200) where name like 'PRUEBA %')
-  = array['PRUEBA Club Ciclista Galicia', 'PRUEBA Club Subconjunto']);
-select pg_temp.check('«Sin clasificar» devuelve solo clubes sin modalidades',
+  = array['PRUEBA Club Ciclista Galicia', 'PRUEBA Club Subconjunto', 'PRUEBA Tienda Electrica']);
+select pg_temp.check('«Sin clasificar» devuelve clubes y tiendas sin modalidades (no comunidades)',
   (select array_agg(name order by name) from public.search_entities('40000000-0000-0000-0000-000000000001', p_q => 'prueba', p_disciplines => array['sin_clasificar'], p_limit => 200) where name like 'PRUEBA %')
-  = array['PRUEBA Club Lista Completa', 'PRUEBA Moto Club']);
+  = array['PRUEBA Club Lista Completa', 'PRUEBA Moto Club', 'PRUEBA Tienda Motos']);
 select pg_temp.check('la búsqueda devuelve las modalidades de cada entidad',
   (select disciplines = array['carretera', 'mtb', 'triatlon'] from public.search_entities('40000000-0000-0000-0000-000000000001', p_q => 'prueba club ciclista galicia', p_limit => 50) where name = 'PRUEBA Club Ciclista Galicia'));
 

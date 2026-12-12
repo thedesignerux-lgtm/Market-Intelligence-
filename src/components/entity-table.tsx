@@ -38,7 +38,7 @@ export function EntityTable({ rows }: { rows: EntityRow[] }) {
                 </td>
                 <td className="px-4 py-2.5 text-ink-soft">
                   <div className="whitespace-nowrap">{r.category_name ?? "—"}</div>
-                  {r.entity_type === "club" &&
+                  {(r.entity_type === "club" || r.entity_type === "comercio") &&
                     (r.disciplines?.length ? (
                       <div className="mt-1 flex max-w-[220px] flex-wrap gap-1" aria-label="Modalidades">
                         {r.disciplines.map((d) => (
