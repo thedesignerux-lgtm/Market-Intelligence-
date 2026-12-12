@@ -35,6 +35,9 @@ La aplicación no tiene registro público: las cuentas las crea un administrador
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = la clave «publishable» de Supabase (**Project Settings → API Keys**)
 3. Pulsa **Deploy**. Cuando termine, abre la URL que te da Vercel y entra con tu cuenta.
 
+> **Región:** `vercel.json` fija las funciones en `dub1` (Dublín), junto a la base de datos de Supabase
+> (`eu-west-1`, Irlanda). Si la base de datos cambia de región, cambia también esta.
+
 ## 3. Importador en GitHub Actions
 
 El importador descarga los datos abiertos, los normaliza y los guarda. Se ejecuta en GitHub Actions (`.github/workflows/importador.yml`), sin servidor propio:

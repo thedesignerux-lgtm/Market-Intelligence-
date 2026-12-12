@@ -71,13 +71,20 @@ export function MapView({ workspaceId, focus, statuses, categories, initial }: P
   useEffect(() => {
     if (!container.current) return;
     maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
-    const map = new maplibregl.Map({
-      container: container.current,
-      style: MAP_STYLE,
-      center: focus ? [focus.lon, focus.lat] : DEFAULT_CENTER,
-      zoom: focus ? 16 : DEFAULT_ZOOM,
-      attributionControl: { compact: false },
-    });
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: container.current,
+        style: MAP_STYLE,
+        center: focus ? [focus.lon, focus.lat] : DEFAULT_CENTER,
+        zoom: focus ? 16 : DEFAULT_ZOOM,
+        attributionControl: { compact: false },
+      });
+    } catch {
+      // El navegador no pudo crear el mapa (WebGL no disponible): avisamos en vez de tumbar la página.
+      setState({ kind: "error", message: "No se puede mostrar el mapa en este momento. Recarga la página para intentarlo de nuevo." });
+      return;
+    }
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
