@@ -112,7 +112,7 @@ export async function deleteNote(entityId: string, noteId: string): Promise<void
   revalidatePath(`/entidades/${entityId}`);
 }
 
-/** Revisión manual de modalidades: la persona marca exactamente las que tiene el club. */
+/** Revisión manual de modalidades: la persona marca exactamente las del club o la tienda. */
 export async function setDisciplines(entityId: string, _prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await getSession();
   if (!canEditCrm(session.role)) return { ok: false, error: "Tu rol no permite clasificar." };

@@ -254,14 +254,16 @@ function ParticipantField({
   );
 }
 
-/** Revisión manual de las modalidades ciclistas de un club. */
+/** Revisión manual de las modalidades ciclistas de un club o una tienda. */
 export function DisciplinesForm({
   entityId,
+  kind,
   options,
   selected,
   suggested,
 }: {
   entityId: string;
+  kind: "club" | "tienda";
   options: { id: string; label: string }[];
   selected: string[];
   /** Sugeridas por el nombre (solo se marcan si la persona las confirma). */
@@ -271,7 +273,9 @@ export function DisciplinesForm({
   return (
     <form action={action} className="flex flex-col gap-3">
       <fieldset className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
-        <legend className="label mb-1.5">Marca las modalidades que practica el club</legend>
+        <legend className="label mb-1.5">
+          {kind === "club" ? "Marca las modalidades que practica el club" : "Marca las modalidades en las que está especializada la tienda"}
+        </legend>
         {options.map((o) => (
           <label key={o.id} className="flex items-center gap-2 text-[14px]">
             <input type="checkbox" name="discipline" value={o.id} defaultChecked={selected.includes(o.id)} />
@@ -288,7 +292,7 @@ export function DisciplinesForm({
           {state.error ? <span className="text-danger">{state.error}</span> : state.ok ? <span className="text-pine">Guardado</span> : null}
         </span>
       </div>
-      <p className="text-[12px] text-ink-soft">Al guardar, tu revisión manda sobre la clasificación automática. Sin ninguna marcada, el club queda «Sin clasificar».</p>
+      <p className="text-[12px] text-ink-soft">Al guardar, tu revisión manda sobre la clasificación automática. Sin ninguna marcada, queda «Sin clasificar».</p>
     </form>
   );
 }
