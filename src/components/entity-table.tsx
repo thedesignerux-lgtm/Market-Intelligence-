@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { EntityRow } from "@/lib/entities";
-import { formatDay, todayMadrid } from "@/lib/labels";
+import { DISCIPLINES, formatDay, todayMadrid } from "@/lib/labels";
 import { CrmBadge, PriorityTag, RoleTags } from "./ui";
 
 /** Tabla compacta de entidades (resumen y directorio). */
@@ -12,7 +12,7 @@ export function EntityTable({ rows }: { rows: EntityRow[] }) {
         <thead className="border-b border-line text-[13px] text-ink-soft">
           <tr>
             <th className="px-4 py-2.5 font-medium">Nombre</th>
-            <th className="px-4 py-2.5 font-medium">Categoría</th>
+            <th className="px-4 py-2.5 font-medium">Categoría y modalidad</th>
             <th className="px-4 py-2.5 font-medium">Ubicación</th>
             <th className="px-4 py-2.5 font-medium">Rol</th>
             <th className="px-4 py-2.5 font-medium">Estado</th>
@@ -36,7 +36,21 @@ export function EntityTable({ rows }: { rows: EntityRow[] }) {
                   </Link>
                   {r.status === "unverified" && <div className="text-[12px] text-warn">Ya no aparece en su fuente</div>}
                 </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-ink-soft">{r.category_name ?? "—"}</td>
+                <td className="px-4 py-2.5 text-ink-soft">
+                  <div className="whitespace-nowrap">{r.category_name ?? "—"}</div>
+                  {r.entity_type === "club" &&
+                    (r.disciplines?.length ? (
+                      <div className="mt-1 flex max-w-[220px] flex-wrap gap-1" aria-label="Modalidades">
+                        {r.disciplines.map((d) => (
+                          <span key={d} className="tag bg-pine-wash text-pine-strong">
+                            {DISCIPLINES[d] ?? d}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="mt-0.5 text-[12px] text-ink-faint">Sin clasificar</div>
+                    ))}
+                </td>
                 <td className="px-4 py-2.5">
                   {r.municipality_name ?? "—"}
                   {r.province_name && <div className="text-[12px] text-ink-soft">{r.province_name}</div>}

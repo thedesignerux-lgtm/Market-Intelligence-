@@ -1,13 +1,13 @@
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { ROLE_FILTER } from "@/lib/labels";
+import { DISCIPLINE_FILTER, ROLE_FILTER } from "@/lib/labels";
 import { MapView } from "./map-view";
 
 export const metadata = { title: "Mapa" };
 
-export default async function MapPage({ searchParams }: { searchParams: Promise<{ id?: string; rol?: string; categoria?: string }> }) {
+export default async function MapPage({ searchParams }: { searchParams: Promise<{ id?: string; rol?: string; categoria?: string; modalidad?: string }> }) {
   const session = await getSession();
-  const { id, rol, categoria } = await searchParams;
+  const { id, rol, categoria, modalidad } = await searchParams;
   const supabase = await createClient();
   const [{ data: statuses }, { data: categories }, focusRes] = await Promise.all([
     supabase.from("crm_statuses").select("slug, label").eq("workspace_id", session.workspaceId!).order("sort"),
@@ -26,7 +26,9 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
         focus={focus}
         statuses={statuses ?? []}
         categories={categories ?? []}
-        initial={{ role: rol && rol in ROLE_FILTER ? rol : "", category: categoria && /^[a-z.]{2,80}$/.test(categoria) ? categoria : "" }}
+        initial={{ role: rol && rol in ROLE_FILTER ? rol : "", category: categoria && /^[a-z.]{2,80}$/.test(categoria) ? categoria : "",
+          discipline: modalidad && modalidad in DISCIPLINE_FILTER ? modalidad : "",
+        }}
       />
     </main>
   );

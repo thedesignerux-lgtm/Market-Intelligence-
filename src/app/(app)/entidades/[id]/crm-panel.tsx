@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { addNote, setCrmStatus, setRoles, type ActionResult } from "./actions";
+import { addNote, setCrmStatus, setDisciplines, setRoles, type ActionResult } from "./actions";
 
 interface Status {
   id: string;
@@ -251,5 +251,44 @@ function ParticipantField({
         </label>
       )}
     </div>
+  );
+}
+
+/** Revisión manual de las modalidades ciclistas de un club. */
+export function DisciplinesForm({
+  entityId,
+  options,
+  selected,
+  suggested,
+}: {
+  entityId: string;
+  options: { id: string; label: string }[];
+  selected: string[];
+  /** Sugeridas por el nombre (solo se marcan si la persona las confirma). */
+  suggested: string[];
+}) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(setDisciplines.bind(null, entityId), { ok: false, error: null });
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <fieldset className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+        <legend className="label mb-1.5">Marca las modalidades que practica el club</legend>
+        {options.map((o) => (
+          <label key={o.id} className="flex items-center gap-2 text-[14px]">
+            <input type="checkbox" name="discipline" value={o.id} defaultChecked={selected.includes(o.id)} />
+            {o.label}
+            {suggested.includes(o.id) && !selected.includes(o.id) && <span className="text-[12px] text-ink-faint">(sugerida por el nombre)</span>}
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className="btn-primary" disabled={pending}>
+          {pending ? "Guardando…" : "Guardar modalidades"}
+        </button>
+        <span aria-live="polite" className="text-[13px]">
+          {state.error ? <span className="text-danger">{state.error}</span> : state.ok ? <span className="text-pine">Guardado</span> : null}
+        </span>
+      </div>
+      <p className="text-[12px] text-ink-soft">Al guardar, tu revisión manda sobre la clasificación automática. Sin ninguna marcada, el club queda «Sin clasificar».</p>
+    </form>
   );
 }

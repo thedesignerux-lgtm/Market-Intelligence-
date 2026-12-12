@@ -1,6 +1,6 @@
 import "server-only";
 import { parseTerritory, serializeTerritory, territoryQuery } from "./domain/territory-selection";
-import { ENTITY_TYPE, FOLLOW_FILTER, ROLE_FILTER } from "./labels";
+import { DISCIPLINE_FILTER, ENTITY_TYPE, FOLLOW_FILTER, ROLE_FILTER } from "./labels";
 import type { AppSession } from "./session";
 import type { createClient } from "./supabase/server";
 
@@ -30,6 +30,8 @@ export interface EntityRow {
   sources: string[] | null;
   score: number | null;
   sort_key: string;
+  /** Modalidades ciclistas asignadas (solo clubes). */
+  disciplines: string[] | null;
 }
 
 type Params = Record<string, string | string[] | undefined>;
@@ -47,6 +49,8 @@ export interface EntityFilters {
   prioridad?: string;
   rol?: string;
   seguimiento?: string;
+  /** Modalidad ciclista o «sin_clasificar». */
+  modalidad?: string;
 }
 
 export function readFilters(sp: Params): EntityFilters {
@@ -62,6 +66,7 @@ export function readFilters(sp: Params): EntityFilters {
   // quitar las redundantes (una hija cuya madre también está marcada) es cosa del selector,
   // que es quien sabe la relación madre/hija.
   const categoria = one(sp.categoria);
+  const modalidad = one(sp.modalidad);
   return {
     q: one(sp.q)?.slice(0, 120),
     tipo: tipo && tipo in ENTITY_TYPE ? tipo : undefined,
@@ -71,6 +76,7 @@ export function readFilters(sp: Params): EntityFilters {
     prioridad: prioridad && ["1", "2", "3"].includes(prioridad) ? prioridad : undefined,
     rol: rol && rol in ROLE_FILTER ? rol : undefined,
     seguimiento: seguimiento && seguimiento in FOLLOW_FILTER ? seguimiento : undefined,
+    modalidad: modalidad && modalidad in DISCIPLINE_FILTER ? modalidad : undefined,
   };
 }
 
@@ -97,6 +103,7 @@ export async function searchEntities(
     p_priority: f.prioridad ? Number(f.prioridad) : undefined,
     p_role: f.rol,
     p_follow: f.seguimiento,
+    p_disciplines: f.modalidad ? [f.modalidad] : undefined,
     p_limit: opts.limit,
     p_after_score: opts.cursor?.score,
     p_after_key: opts.cursor?.key,

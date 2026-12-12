@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { EmptyState, ErrorNote, PageHeader } from "@/components/ui";
-import { ENTITY_TYPE } from "@/lib/labels";
+import { DISCIPLINE_FILTER, ENTITY_TYPE } from "@/lib/labels";
 import { canEditCrm, getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { quickStatus } from "./actions";
@@ -43,6 +43,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const zonaRaw = one(sp.zona) ?? "prioritaria";
   const zona = zonaRaw === "todas" ? undefined : zonaRaw === "prioritaria" || /^\d{2}$/.test(zonaRaw) ? zonaRaw : "prioritaria";
   const institucional = one(sp.institucional) === "1";
+  const modalidadRaw = one(sp.modalidad);
+  const modalidad = modalidadRaw && modalidadRaw in DISCIPLINE_FILTER ? modalidadRaw : undefined;
   const pageNum = Math.max(1, Number.parseInt(one(sp.pagina) ?? "1", 10) || 1);
 
   const supabase = await createClient();
@@ -55,6 +57,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         p_only_org: institucional,
         p_limit: PAGE_SIZE,
         p_offset: (pageNum - 1) * PAGE_SIZE,
+        p_disciplines: modalidad ? [modalidad] : undefined,
       }),
     supabase.from("admin_areas").select("code, name").eq("level", "provincia").order("name"),
   ]);
@@ -62,7 +65,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const total = rows[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (patch: Record<string, string | undefined>) => {
-    const base = { tipo, zona: zona ?? "todas", institucional: institucional ? "1" : undefined, ...patch };
+    const base = { tipo, zona: zona ?? "todas", institucional: institucional ? "1" : undefined, modalidad, ...patch };
     const p = new URLSearchParams(
       Object.entries(base).filter((e): e is [string, string] => Boolean(e[1]) && !(e[0] === "zona" && e[1] === "prioritaria")),
     );
@@ -82,6 +85,17 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <select name="tipo" defaultValue={tipo ?? ""} className="field">
             <option value="">Todos</option>
             {Object.entries(TYPES).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">Modalidad</span>
+          <select name="modalidad" defaultValue={modalidad ?? ""} className="field">
+            <option value="">Todas</option>
+            {Object.entries(DISCIPLINE_FILTER).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>

@@ -2,11 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MiniMap } from "@/components/mini-map";
 import { CrmBadge, PrecisionMeter, RoleTags, SourceMark } from "@/components/ui";
-import { ENTITY_TYPE, FIELD, METHOD, PRECISION, PRIORITY, SOURCE, STATUS, formatDate, formatDay } from "@/lib/labels";
+import { DISCIPLINE_METHOD, DISCIPLINES, ENTITY_TYPE, FIELD, METHOD, PRECISION, PRIORITY, SOURCE, STATUS, confidenceLabel, formatDate, formatDay } from "@/lib/labels";
 import { canCurate, canEditCrm, getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { deleteNote } from "./actions";
-import { NoteForm, RolesForm, StatusForm } from "./crm-panel";
+import { deleteNote, resetDisciplines } from "./actions";
+import { DisciplinesForm, NoteForm, RolesForm, StatusForm } from "./crm-panel";
 
 interface Detail {
   id: string;
@@ -24,6 +24,17 @@ interface Detail {
   merged_into: string | null;
   first_seen_at: string;
   last_seen_at: string;
+}
+
+interface DisciplineEvidence {
+  id: number;
+  discipline_id: string;
+  method: string;
+  source_id: string | null;
+  source_field: string | null;
+  matched_text: string | null;
+  confidence: number;
+  observed_at: string;
 }
 
 interface FieldValue {
@@ -92,6 +103,31 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
       .maybeSingle(),
   ]);
   const roles = rolesRes.data;
+
+  // Modalidades ciclistas (solo clubes): resultado, evidencias y revisión manual.
+  const isClub = e.entity_type === "club";
+  const [discRes, evRes, revRes] = isClub
+    ? await Promise.all([
+        supabase.from("entity_disciplines").select("discipline_id, confidence, origin").eq("entity_id", id),
+        supabase
+          .from("entity_discipline_evidence")
+          .select("id, discipline_id, method, source_id, source_field, matched_text, confidence, observed_at")
+          .eq("entity_id", id)
+          .order("confidence", { ascending: false })
+          .returns<DisciplineEvidence[]>(),
+        supabase.from("entity_discipline_reviews").select("discipline_id, assigned, decided_at").eq("entity_id", id).order("decided_at", { ascending: false }),
+      ])
+    : [{ data: [] }, { data: [] as DisciplineEvidence[] }, { data: [] }];
+  const order = Object.keys(DISCIPLINES);
+  const assigned = ((discRes.data ?? []) as { discipline_id: string; confidence: number; origin: string }[]).sort(
+    (a, b) => order.indexOf(a.discipline_id) - order.indexOf(b.discipline_id),
+  );
+  const evidence = (evRes.data ?? []) as DisciplineEvidence[];
+  const reviews = (revRes.data ?? []) as { discipline_id: string; assigned: boolean; decided_at: string }[];
+  const reviewedAt = reviews[0]?.decided_at ?? null;
+  const suggestedByName = [...new Set(evidence.filter((v) => v.method === "nombre").map((v) => v.discipline_id))].filter(
+    (d) => !assigned.some((a) => a.discipline_id === d),
+  );
 
   const byField = new Map<string, FieldValue[]>();
   for (const v of values.data ?? []) byField.set(v.field, [...(byField.get(v.field) ?? []), v]);
@@ -207,6 +243,86 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
               })}
             </dl>
           </section>
+
+          {isClub && (
+            <section aria-labelledby="modalidades">
+              <h2 id="modalidades" className="text-[16px] font-semibold">
+                Modalidades ciclistas
+              </h2>
+              <p className="mt-1 text-[13px] text-ink-soft">
+                Se asignan con evidencias de las fuentes (registros oficiales, OpenStreetMap, descripciones). El nombre del club solo sugiere.
+              </p>
+              <div className="panel mt-3 flex flex-col gap-4 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  {assigned.length === 0 ? (
+                    <span className="tag bg-paper text-ink-soft">Sin clasificar</span>
+                  ) : (
+                    assigned.map((a) => (
+                      <span
+                        key={a.discipline_id}
+                        className="tag bg-pine-wash text-pine-strong"
+                        title={a.origin === "manual" ? "Revisada por una persona" : `Confianza ${confidenceLabel(Number(a.confidence)).toLowerCase()} (${Math.round(Number(a.confidence) * 100)} %)`}
+                      >
+                        {DISCIPLINES[a.discipline_id] ?? a.discipline_id}
+                        <span className="ml-1.5 font-normal opacity-75">{a.origin === "manual" ? "· manual" : `· ${confidenceLabel(Number(a.confidence))}`}</span>
+                      </span>
+                    ))
+                  )}
+                  {reviewedAt && <span className="text-[12px] text-ink-soft">Revisada a mano el {formatDate(reviewedAt)}</span>}
+                </div>
+
+                {suggestedByName.length > 0 && (
+                  <p className="text-[13px] text-ink-soft">
+                    El nombre sugiere {suggestedByName.map((d) => DISCIPLINES[d] ?? d).join(", ")}, pero no hay otra evidencia: no se asigna hasta que alguien lo confirme.
+                  </p>
+                )}
+
+                {evidence.length > 0 && (
+                  <details className="text-[13px]">
+                    <summary className="cursor-pointer text-atlantic">
+                      {evidence.length === 1 ? "Ver la evidencia" : `Ver las ${evidence.length} evidencias`}
+                    </summary>
+                    <ul className="mt-2 flex flex-col divide-y divide-line">
+                      {evidence.map((v) => (
+                        <li key={v.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                          <span>
+                            <span className="font-medium text-ink">{DISCIPLINES[v.discipline_id] ?? v.discipline_id}</span>
+                            <span className="text-ink-soft"> · «{v.matched_text}»</span>
+                          </span>
+                          <span className="flex flex-wrap items-center gap-3 text-[12px] text-ink-soft">
+                            {v.source_id && <SourceMark source={v.source_id} />}
+                            <span>
+                              {DISCIPLINE_METHOD[v.method] ?? v.method}
+                              {v.source_field && v.method !== "nombre" ? ` (campo «${v.source_field}»)` : ""}
+                            </span>
+                            <span>{v.method === "nombre" ? "Solo sugerencia" : `Confianza ${confidenceLabel(Number(v.confidence)).toLowerCase()}`}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+
+                {editable ? (
+                  <div className="border-t border-line pt-4">
+                    <DisciplinesForm
+                      entityId={e.id}
+                      options={Object.entries(DISCIPLINES).map(([id, label]) => ({ id, label }))}
+                      selected={assigned.map((a) => a.discipline_id)}
+                      suggested={suggestedByName}
+                    />
+                    {reviewedAt && (
+                      <form action={resetDisciplines.bind(null, e.id)} className="mt-2">
+                        <button className="text-[13px] text-atlantic underline-offset-2 hover:underline">Volver a la clasificación automática</button>
+                      </form>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-ink-soft">Tu rol es de solo lectura.</p>
+                )}
+              </div>
+            </section>
+          )}
 
           {(contacts.data?.length ?? 0) > 0 && (
             <section aria-labelledby="contacto">

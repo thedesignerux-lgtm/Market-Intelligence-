@@ -6,7 +6,7 @@ import type { GeoJSONSource, MapGeoJSONFeature, MapLayerMouseEvent } from "mapli
 import type { Feature, Point } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, MAPLIBRE_WORKER_URL, MAP_STYLE } from "@/components/map-style";
-import { ROLE_FILTER } from "@/lib/labels";
+import { DISCIPLINE_FILTER, ROLE_FILTER } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/client";
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
   focus: { id: string; lon: number; lat: number; name: string } | null;
   statuses: { slug: string; label: string }[];
   categories: { id: string; name: string; parent_id: string | null }[];
-  initial: { role: string; category: string };
+  initial: { role: string; category: string; discipline: string };
 }
 
 type LoadState = { kind: "idle" | "loading" } | { kind: "ok"; total: number; clustered: boolean } | { kind: "error"; message: string };
@@ -29,10 +29,11 @@ export function MapView({ workspaceId, focus, statuses, categories, initial }: P
   const [crm, setCrm] = useState<string>("");
   const [role, setRole] = useState<string>(initial.role);
   const [category, setCategory] = useState<string>(initial.category);
+  const [discipline, setDiscipline] = useState<string>(initial.discipline);
   const [state, setState] = useState<LoadState>({ kind: "idle" });
   const router = useRouter();
-  const filters = useRef({ types, crm, role, category });
-  filters.current = { types, crm, role, category };
+  const filters = useRef({ types, crm, role, category, discipline });
+  filters.current = { types, crm, role, category, discipline };
 
   const load = useCallback(async () => {
     const map = mapRef.current;
@@ -52,6 +53,7 @@ export function MapView({ workspaceId, focus, statuses, categories, initial }: P
       p_crm_status: filters.current.crm || undefined,
       p_role: filters.current.role || undefined,
       p_category: filters.current.category || undefined,
+      p_disciplines: filters.current.discipline ? [filters.current.discipline] : undefined,
     });
     if (id !== reqId.current) return; // llegó tarde: hay otra petición más reciente
     if (error) {
@@ -152,7 +154,7 @@ export function MapView({ workspaceId, focus, statuses, categories, initial }: P
 
   useEffect(() => {
     if (mapRef.current?.isStyleLoaded()) load();
-  }, [types, crm, role, category, load]);
+  }, [types, crm, role, category, discipline, load]);
 
   return (
     <div className="relative h-[calc(100dvh-57px)] md:h-dvh">
@@ -179,6 +181,17 @@ export function MapView({ workspaceId, focus, statuses, categories, initial }: P
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.parent_id ? `\u00a0\u00a0${c.name}` : c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">Modalidad</span>
+          <select className="field" value={discipline} onChange={(e) => setDiscipline(e.target.value)}>
+            <option value="">Todas</option>
+            {Object.entries(DISCIPLINE_FILTER).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
               </option>
             ))}
           </select>

@@ -111,3 +111,27 @@ export async function deleteNote(entityId: string, noteId: string): Promise<void
   await supabase.from("entity_notes").delete().eq("id", noteId);
   revalidatePath(`/entidades/${entityId}`);
 }
+
+/** Revisión manual de modalidades: la persona marca exactamente las que tiene el club. */
+export async function setDisciplines(entityId: string, _prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (!canEditCrm(session.role)) return { ok: false, error: "Tu rol no permite clasificar." };
+  if (!uuid.safeParse(entityId).success) return { ok: false, error: "Entidad no válida." };
+  const picked = formData.getAll("discipline").filter((v): v is string => typeof v === "string" && /^[a-z_]{2,20}$/.test(v));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_entity_disciplines", { p_entity: entityId, p_disciplines: picked });
+  if (error) return { ok: false, error: error.code === "42501" ? "Tu rol no permite clasificar." : "No se pudo guardar. Inténtalo de nuevo." };
+  revalidatePath(`/entidades/${entityId}`);
+  revalidatePath("/directorio");
+  return { ok: true, error: null };
+}
+
+/** Deshace la revisión manual: el club vuelve a la clasificación automática. */
+export async function resetDisciplines(entityId: string): Promise<void> {
+  const session = await getSession();
+  if (!canEditCrm(session.role) || !uuid.safeParse(entityId).success) return;
+  const supabase = await createClient();
+  await supabase.rpc("reset_entity_disciplines", { p_entity: entityId });
+  revalidatePath(`/entidades/${entityId}`);
+  revalidatePath("/directorio");
+}
