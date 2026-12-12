@@ -83,7 +83,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
     supabase.from("crm_statuses").select("id, slug, label, blocks_contact").eq("workspace_id", session.workspaceId!).order("sort"),
     supabase.from("entity_notes").select("id, body, created_at, author_id").eq("entity_id", id).eq("workspace_id", session.workspaceId!).order("created_at", { ascending: false }),
     supabase.from("crm_events").select("id, kind, from_value, to_value, created_at").eq("entity_id", id).eq("workspace_id", session.workspaceId!).order("created_at", { ascending: false }).limit(15),
-    supabase.from("duplicate_candidates").select("id", { count: "exact", head: true }).eq("status", "pending").or(`entity_a.eq.${id},entity_b.eq.${id}`),
+    supabase.from("pending_duplicates").select("id", { count: "exact", head: true }).or(`entity_a.eq.${id},entity_b.eq.${id}`),
     supabase
       .from("entity_effective_roles")
       .select("buyer_potential, seller_potential, buyer_participant, seller_participant, buyer_evidence, seller_evidence, buyer_verified_at, seller_verified_at, is_manual")

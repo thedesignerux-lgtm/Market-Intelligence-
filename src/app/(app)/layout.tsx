@@ -24,9 +24,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const supabase = await createClient();
   const { count } = await supabase
-    .from("duplicate_candidates")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "pending");
+    .from("pending_duplicates")
+    .select("id", { count: "exact", head: true });
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[216px_1fr]">
