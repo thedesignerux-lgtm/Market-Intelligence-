@@ -183,3 +183,23 @@ La exclusión comercial de cadenas (ADR-0011) se aplica también aquí: Decathlo
 **Consecuencias.** La carga por defecto son 13 empresas con su tipo correcto, que además son las que de verdad pueden venderle a GROPO: 8 mayoristas, 3 distribuidores, 1 central de compras (Bicimarket, con más de 170 tiendas asociadas) y 1 marca. Las 48 marcas esperan a que alguien verifique su web, que son 48 consultas.
 
 Es la misma filosofía que el ADR-0014: preferir pararse a producir algo que parezca correcto.
+
+## ADR-0017 · Las modalidades ciclistas se asignan por evidencias, no por el nombre
+
+**Contexto.** Hay que saber qué modalidades practica cada club (Carretera, MTB/BTT, Gravel, E-bike, BMX, Ciclocross, Enduro/DH, Cicloturismo, Triatlón, Urbano) para filtrar y priorizar. La auditoría de datos (12-12-2026) mostró que casi todos los registros oficiales traen un campo de modalidades o especialidades, pero con trampas:
+
+- **Castilla y León** apunta a 878 de 971 clubes con **todas** las disciplinas del ciclismo (CI001–CI010). Es la lista por defecto al inscribir «Ciclismo», no una prueba de que el club practique todo.
+- **Madrid** no trae modalidades: su `modalidad_inferida` la dedujo el importador del nombre.
+- «**Enduro**» y «**Descenso**» también son especialidades de motociclismo.
+- Solo 67 clubes tienen web guardada, ninguno descripción, y OpenStreetMap solo dice `sport=cycling`.
+
+**Decisión.**
+
+1. **Evidencia con procedencia.** Cada pista se guarda en `entity_discipline_evidence` con método (registro oficial, OpenStreetMap, descripción, web, nombre), fuente, registro, campo, texto y confianza. Se asigna automáticamente con evidencia de una fuente de confianza ≥ 0,60.
+2. **El nombre solo sugiere** (0,30). «Club BTT X» sin otra prueba queda «Sin clasificar» y la ficha muestra la sugerencia para que una persona la confirme.
+3. **Reglas en tablas** (`discipline_terms`, `discipline_source_fields`), no en el código: se amplían con un `INSERT`. Incluyen la lista completa de Castilla y León (`complete_set`) y la exclusión de motor (`exclude_if`).
+4. **La revisión manual manda**: `set_entity_disciplines()` guarda una decisión por modalidad (asignada o descartada); `reset_entity_disciplines()` vuelve a lo automático. Ambas quedan en la auditoría.
+5. **Una sola implementación, en SQL**, llamada desde `refresh_entity()`, que ya ejecutan la importación y las fusiones: un club nuevo o actualizado se clasifica solo. Un fallo al clasificar se registra como aviso y nunca interrumpe una importación.
+6. **No se toca nada importado**: tablas nuevas; `source_records` y `entities` quedan igual.
+
+**Consecuencias.** 2.416 de 8.159 clubes clasificados con evidencia (587 con varias modalidades), 5.743 «Sin clasificar», de ellos 609 con sugerencia por el nombre. E-bike y Urbano no aparecen en ninguna fuente actual. Subir la cobertura exige fuentes nuevas, no reglas más laxas: el siguiente paso natural es leer las webs de los clubes desde el worker (método `web`, ya previsto en el modelo) respetando robots.txt.

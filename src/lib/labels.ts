@@ -124,3 +124,34 @@ export function formatDay(day: string | null | undefined): string {
 export function todayMadrid(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
 }
+
+/** Modalidades ciclistas (mismo catálogo que la tabla cycling_disciplines). */
+export const DISCIPLINES: Record<string, string> = {
+  carretera: "Carretera",
+  mtb: "MTB / BTT",
+  gravel: "Gravel",
+  ebike: "Ciclismo eléctrico (E-bike)",
+  bmx: "BMX",
+  ciclocross: "Ciclocross",
+  enduro_dh: "Enduro / Descenso (DH)",
+  cicloturismo: "Cicloturismo",
+  triatlon: "Triatlón",
+  urbano: "Ciclismo urbano",
+};
+
+/** Filtro de modalidad: las diez modalidades más «Sin clasificar». */
+export const DISCIPLINE_FILTER: Record<string, string> = { ...DISCIPLINES, sin_clasificar: "Sin clasificar" };
+
+/** De dónde sale cada evidencia de modalidad. */
+export const DISCIPLINE_METHOD: Record<string, string> = {
+  fuente_oficial: "Registro oficial",
+  osm: "OpenStreetMap",
+  descripcion: "Descripción",
+  web: "Web del club",
+  nombre: "Nombre del club",
+};
+
+/** Nivel de confianza legible: Alta (≥ 0,85), Media (≥ 0,60), Baja (sugerencia). */
+export function confidenceLabel(c: number): string {
+  return c >= 0.85 ? "Alta" : c >= 0.6 ? "Media" : "Baja";
+}

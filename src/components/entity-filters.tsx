@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CategoryPicker } from "@/components/category-picker";
 import { TerritoryPicker } from "@/components/territory-picker";
 import type { EntityFilters } from "@/lib/entities";
-import { FOLLOW_FILTER, PRIORITY, ROLE_FILTER } from "@/lib/labels";
+import { DISCIPLINE_FILTER, FOLLOW_FILTER, PRIORITY, ROLE_FILTER } from "@/lib/labels";
 
 interface Props {
   action: string;
@@ -43,6 +43,17 @@ export function EntityFilterForm({ action, filters: f, categories, territoryLabe
           </select>
         </label>
       )}
+      <label className="flex min-w-[150px] flex-1 flex-col gap-1">
+        <span className="label">Modalidad</span>
+        <select name="modalidad" defaultValue={f.modalidad ?? ""} className="field">
+          <option value="">Todas</option>
+          {Object.entries(DISCIPLINE_FILTER).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="flex min-w-[140px] flex-1 flex-col gap-1">
         <span className="label">Estado</span>
         <select name="estado" defaultValue={f.estado ?? ""} className="field">
