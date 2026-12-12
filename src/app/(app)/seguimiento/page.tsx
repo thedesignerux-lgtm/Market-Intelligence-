@@ -84,7 +84,7 @@ export default async function FollowUpPage({ searchParams }: { searchParams: Pro
             <span className="block text-[13px] text-ink-soft">Acciones programadas</span>
             <span className="block text-[24px] font-semibold">{k.follow_ups}</span>
           </Link>
-          <Link href="/directorio?seguimiento=primer_contacto" className="panel p-4 hover:border-line-strong">
+          <Link href="/hoy" className="panel p-4 hover:border-line-strong">
             <span className="block text-[13px] text-ink-soft">Pendientes de primer contacto</span>
             <span className="block text-[24px] font-semibold">{k.first_contact}</span>
             <span className="block text-[12px] text-ink-soft">Con contacto disponible y sin gestionar</span>
@@ -136,7 +136,7 @@ export default async function FollowUpPage({ searchParams }: { searchParams: Pro
         ) : rows.length === 0 ? (
           <EmptyState title={vista === "vencidas" ? "No hay acciones vencidas" : "No hay acciones programadas"}>
             Abre la ficha de una entidad y añade la próxima acción con su fecha. Para empezar, revisa las{" "}
-            <Link className="text-atlantic underline" href="/directorio?seguimiento=primer_contacto">
+            <Link className="text-atlantic underline" href="/hoy">
               entidades pendientes de primer contacto
             </Link>
             .
