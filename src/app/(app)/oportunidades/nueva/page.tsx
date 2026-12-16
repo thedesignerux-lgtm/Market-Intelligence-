@@ -20,7 +20,7 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
   const error = one(sp.error);
   const supabase = await createClient();
   const clubs = () =>
-    supabase.from("entities").select("id, name, address, geom").in("entity_type", ["club", "asociacion", "comunidad"]).is("merged_into", null);
+    supabase.from("entities").select("id, name, address, geom, municipality_code").in("entity_type", ["club", "asociacion", "comunidad"]).is("merged_into", null);
 
   const club = clubId && /^[0-9a-f-]{36}$/i.test(clubId) ? (await clubs().eq("id", clubId).maybeSingle()).data : null;
   const found =
@@ -56,7 +56,7 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
                     {c.name}
                   </Link>
                   <div className="text-[12px] text-ink-soft">
-                    {[c.address, !c.geom && "Sin ubicación: no se puede calcular el ranking"].filter(Boolean).join(" · ")}
+                    {[c.address, !c.geom && (c.municipality_code ? "Ubicación aproximada (municipio)" : "Sin ubicación: no se puede calcular el ranking")].filter(Boolean).join(" · ")}
                   </div>
                 </li>
               ))}
@@ -72,7 +72,12 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
               Cambiar
             </Link>
           </p>
-          {!club.geom && <ErrorNote>Este club no tiene ubicación, así que no habrá ranking.</ErrorNote>}
+          {!club.geom &&
+            (club.municipality_code ? (
+              <p className="text-[13px] text-ink-soft">Este club no tiene dirección en el mapa: las distancias se medirán desde su municipio.</p>
+            ) : (
+              <ErrorNote>Este club no tiene ubicación, así que no habrá ranking.</ErrorNote>
+            ))}
           {error && <ErrorNote>{error === "datos" ? "Revisa los campos." : "No se pudo guardar. Inténtalo de nuevo."}</ErrorNote>}
           <label className="flex flex-col gap-1">
             <span className="label">Producto</span>
