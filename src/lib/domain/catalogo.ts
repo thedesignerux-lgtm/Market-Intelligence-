@@ -26,8 +26,8 @@ const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLow
 
 function categoryOfLabel(label: string): string | null {
   const text = normalize(label);
-  // Las herramientas de cálculo y las colecciones no dicen qué producto es.
-  if (/calculadora|foundation fee/.test(text)) return null;
+  // Calculadoras y colecciones (p. ej. «Ruedas y componentes Roval») no dicen qué producto es.
+  if (/calculadora|foundation fee|ruedas y componentes roval|herramientas del tour/.test(text)) return null;
   return RULES.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
 }
 
