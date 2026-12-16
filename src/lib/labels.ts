@@ -147,7 +147,7 @@ export const DISCIPLINE_METHOD: Record<string, string> = {
   fuente_oficial: "Registro oficial",
   osm: "OpenStreetMap",
   descripcion: "Descripción",
-  web: "Web del club",
+  web: "Página web",
   nombre: "Nombre del club",
 };
 

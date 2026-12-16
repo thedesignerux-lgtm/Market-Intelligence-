@@ -128,7 +128,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
   const evidence = (evRes.data ?? []) as DisciplineEvidence[];
   const reviews = (revRes.data ?? []) as { discipline_id: string; assigned: boolean; decided_at: string }[];
   const reviewedAt = reviews[0]?.decided_at ?? null;
-  const suggestedByName = [...new Set(evidence.filter((v) => v.method === "nombre").map((v) => v.discipline_id))].filter(
+  const suggestedByName = [...new Set(evidence.filter((v) => v.method === "nombre" || v.method === "web").map((v) => v.discipline_id))].filter(
     (d) => !assigned.some((a) => a.discipline_id === d),
   );
 
@@ -278,7 +278,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
 
                 {suggestedByName.length > 0 && (
                   <p className="text-[13px] text-ink-soft">
-                    El nombre sugiere {suggestedByName.map((d) => DISCIPLINES[d] ?? d).join(", ")}, pero no hay otra evidencia: no se asigna hasta que alguien lo confirme.
+                    El nombre o la web sugieren {suggestedByName.map((d) => DISCIPLINES[d] ?? d).join(", ")}, pero no hay otra evidencia: no se asigna hasta que alguien lo confirme.
                   </p>
                 )}
 
@@ -300,7 +300,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
                               {DISCIPLINE_METHOD[v.method] ?? v.method}
                               {v.source_field && v.method !== "nombre" ? ` (campo «${v.source_field}»)` : ""}
                             </span>
-                            <span>{v.method === "nombre" ? "Solo sugerencia" : `Confianza ${confidenceLabel(Number(v.confidence)).toLowerCase()}`}</span>
+                            <span>{v.method === "nombre" || v.method === "web" ? "Solo sugerencia" : `Confianza ${confidenceLabel(Number(v.confidence)).toLowerCase()}`}</span>
                           </span>
                         </li>
                       ))}
