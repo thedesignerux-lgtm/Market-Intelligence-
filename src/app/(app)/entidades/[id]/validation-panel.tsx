@@ -27,9 +27,9 @@ export async function ValidationSection({ entityId, canEdit }: { entityId: strin
             <span className={`tag ${v ? TONE[v.status] : "bg-paper text-ink-soft"}`}>{v ? VALIDATION[v.status] : "Sin validar"}</span>
             {v && <span className="text-[12px] text-ink-soft">{v.origin === "manual" ? "Revisada a mano" : "Automática"}</span>}
           </div>
-          {v && v.reasons.length > 0 && (
+          {v && v.reasons.some((r) => r !== "Revisada a mano") && (
             <ul className="text-[13px] text-ink-soft">
-              {v.reasons.map((r) => (
+              {v.reasons.filter((r) => r !== "Revisada a mano").map((r) => (
                 <li key={r}>{r}</li>
               ))}
             </ul>
