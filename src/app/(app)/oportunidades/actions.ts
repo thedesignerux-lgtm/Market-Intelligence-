@@ -13,7 +13,7 @@ const schema = z.object({
   club: uuid,
   product: z.string().trim().min(3).max(200),
   brand: optional(slug),
-  category: slug,
+  category: optional(slug),
   discipline: optional(slug),
   units: optional(z.coerce.number().int().min(1).max(10000)),
   deadline: optional(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
@@ -28,14 +28,19 @@ export async function createOpportunity(formData: FormData): Promise<void> {
   if (!parsed.success) redirect(`${back}&error=datos`);
   const d = parsed.data;
   const supabase = await createClient();
+  // Si el nombre es el de un producto del catálogo de GROPO, se enlaza y completa marca y categoría.
+  const { data: item } = await supabase.from("catalog_products").select("id, brand_id, category_id").eq("name", d.product).limit(1).maybeSingle();
+  const category = d.category ?? item?.category_id;
+  if (!category) redirect(`${back}&error=categoria`);
   const { data, error } = await supabase
     .from("demand_opportunities")
     .insert({
       workspace_id: session.workspaceId!,
       club_id: d.club,
       product: d.product,
-      brand_id: d.brand ?? null,
-      category_id: d.category,
+      brand_id: d.brand ?? item?.brand_id ?? null,
+      category_id: category,
+      catalog_product_id: item?.id ?? null,
       discipline_id: d.discipline ?? null,
       units: d.units ?? null,
       deadline: d.deadline ?? null,
