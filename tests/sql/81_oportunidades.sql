@@ -40,7 +40,7 @@ end $$;
 reset role;
 insert into t_results select 'Anónimo sin acceso', not has_function_privilege('anon', 'public.match_stores(uuid,int)', 'execute') and not has_table_privilege('anon', 'public.demand_opportunities', 'select');
 -- Sin punto propio, se mide desde el municipio del club.
-insert into public.admin_areas (code, level, name, geom) values ('99999', 'municipality', 'Municipio de prueba',
+insert into public.admin_areas (code, level, name, geom) values ('99999', 'municipio', 'Municipio de prueba',
   extensions.st_multi(extensions.st_makeenvelope(-8.01, 41.99, -7.99, 42.01, 4326))) on conflict do nothing;
 update public.entities set geom = null, municipality_code = '99999' where id = '83000000-0000-0000-0000-000000000001';
 insert into t_results select 'Club sin punto: mide desde el municipio',
