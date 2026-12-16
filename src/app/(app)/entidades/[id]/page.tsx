@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteNote, resetDisciplines } from "./actions";
 import { DeleteForm, DisciplinesForm, NoteForm, RolesForm, StatusForm } from "./crm-panel";
 import { ProductsSection } from "./products-panel";
+import { ValidationSection } from "./validation-panel";
 
 interface Detail {
   id: string;
@@ -430,6 +431,8 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
               <RolesForm entityId={e.id} roles={roles} canEdit={editable} canVerify={canCurate(session.role)} />
             </section>
           )}
+
+          {e.entity_type === "comercio" && <ValidationSection entityId={e.id} canEdit={editable && !e.merged_into} />}
 
           {(e.entity_type === "comercio" || e.entity_type === "distribuidor") && <ProductsSection entityId={e.id} canEdit={editable && !e.merged_into} />}
 

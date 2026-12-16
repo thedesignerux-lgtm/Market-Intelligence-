@@ -155,3 +155,12 @@ export const DISCIPLINE_METHOD: Record<string, string> = {
 export function confidenceLabel(c: number): string {
   return c >= 0.85 ? "Alta" : c >= 0.6 ? "Media" : "Baja";
 }
+
+/** Validación de tiendas. */
+export const VALIDATION: Record<string, string> = { confirmada: "Confirmada", probable: "Probable", descartada: "Descartada" };
+export const VALIDATION_FILTER: Record<string, string> = {
+  confirmada: "Confirmadas",
+  probable: "Probables",
+  descartada: "Descartadas",
+  todas: "Todas, con descartadas",
+};

@@ -37,7 +37,7 @@ fi
 echo "   ✔ Idempotente: $second entidades, 0 creadas en la segunda pasada"
 
 echo "▶ 3. Pruebas SQL (seguridad y funciones)"
-for t in tests/sql/1*.sql tests/sql/2*.sql tests/sql/3*.sql tests/sql/4*.sql tests/sql/5*.sql tests/sql/6*.sql; do
+for t in tests/sql/1*.sql tests/sql/2*.sql tests/sql/3*.sql tests/sql/4*.sql tests/sql/5*.sql tests/sql/6*.sql tests/sql/7*.sql; do
   psql -X -d "$DB" -f "$t" | grep -E "^ (OK|FALLO)" || true
   psql -X -d "$DB" -f "$t" > /dev/null
 done

@@ -35,6 +35,8 @@ export function EntityTable({ rows }: { rows: EntityRow[] }) {
                     {r.name}
                   </Link>
                   {r.status === "unverified" && <div className="text-[12px] text-warn">Ya no aparece en su fuente</div>}
+                  {r.validation === "probable" && <div className="text-[12px] text-warn">Tienda por confirmar</div>}
+                  {r.validation === "descartada" && <div className="text-[12px] text-danger">Descartada como tienda</div>}
                 </td>
                 <td className="px-4 py-2.5 text-ink-soft">
                   <div className="whitespace-nowrap">{r.category_name ?? "—"}</div>

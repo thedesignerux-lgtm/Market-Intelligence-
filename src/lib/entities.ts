@@ -1,6 +1,6 @@
 import "server-only";
 import { parseTerritory, serializeTerritory, territoryQuery } from "./domain/territory-selection";
-import { DISCIPLINE_FILTER, ENTITY_TYPE, FOLLOW_FILTER, ROLE_FILTER } from "./labels";
+import { DISCIPLINE_FILTER, ENTITY_TYPE, FOLLOW_FILTER, ROLE_FILTER, VALIDATION_FILTER } from "./labels";
 import type { AppSession } from "./session";
 import type { createClient } from "./supabase/server";
 
@@ -32,6 +32,8 @@ export interface EntityRow {
   sort_key: string;
   /** Modalidades ciclistas asignadas (solo clubes). */
   disciplines: string[] | null;
+  /** Validación (solo tiendas): confirmada, probable o descartada. */
+  validation: string | null;
 }
 
 type Params = Record<string, string | string[] | undefined>;
@@ -55,6 +57,8 @@ export interface EntityFilters {
   marca?: string;
   /** Categoría de producto que vende. */
   producto?: string;
+  /** Validación de tienda. Vacío = todo menos las descartadas. */
+  validacion?: string;
 }
 
 export function readFilters(sp: Params): EntityFilters {
@@ -73,6 +77,7 @@ export function readFilters(sp: Params): EntityFilters {
   const modalidad = one(sp.modalidad);
   const marca = one(sp.marca);
   const producto = one(sp.producto);
+  const validacion = one(sp.validacion);
   return {
     q: one(sp.q)?.slice(0, 120),
     tipo: tipo && tipo in ENTITY_TYPE ? tipo : undefined,
@@ -86,6 +91,7 @@ export function readFilters(sp: Params): EntityFilters {
     // Los identificadores que no existan los ignora la consulta (no devuelven resultados).
     marca: marca && /^[a-z0-9_]{1,60}$/.test(marca) ? marca : undefined,
     producto: producto && /^[a-z_]{2,30}$/.test(producto) ? producto : undefined,
+    validacion: validacion && validacion in VALIDATION_FILTER ? validacion : undefined,
   };
 }
 
@@ -115,6 +121,7 @@ export async function searchEntities(
     p_disciplines: f.modalidad ? [f.modalidad] : undefined,
     p_brands: f.marca ? [f.marca] : undefined,
     p_product_categories: f.producto ? [f.producto] : undefined,
+    p_validation: f.validacion,
     p_limit: opts.limit,
     p_after_score: opts.cursor?.score,
     p_after_key: opts.cursor?.key,

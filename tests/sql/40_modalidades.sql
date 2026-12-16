@@ -153,7 +153,7 @@ select pg_temp.check('búsqueda por modalidad MTB devuelve los clubes con MTB',
   (select array_agg(name order by name) from public.search_entities('40000000-0000-0000-0000-000000000001', p_q => 'prueba', p_disciplines => array['mtb'], p_limit => 200) where name like 'PRUEBA %')
   = array['PRUEBA Club Ciclista Galicia', 'PRUEBA Club Subconjunto', 'PRUEBA Tienda Electrica']);
 select pg_temp.check('«Sin clasificar» devuelve clubes y tiendas sin modalidades (no comunidades)',
-  (select array_agg(name order by name) from public.search_entities('40000000-0000-0000-0000-000000000001', p_q => 'prueba', p_disciplines => array['sin_clasificar'], p_limit => 200) where name like 'PRUEBA %')
+  (select array_agg(name order by name) from public.search_entities('40000000-0000-0000-0000-000000000001', p_q => 'prueba', p_disciplines => array['sin_clasificar'], p_limit => 200, p_validation => 'todas') where name like 'PRUEBA %')
   = array['PRUEBA Club Lista Completa', 'PRUEBA Moto Club', 'PRUEBA Tienda Motos']);
 select pg_temp.check('la búsqueda devuelve las modalidades de cada entidad',
   (select disciplines = array['carretera', 'mtb', 'triatlon'] from public.search_entities('40000000-0000-0000-0000-000000000001', p_q => 'prueba club ciclista galicia', p_limit => 50) where name = 'PRUEBA Club Ciclista Galicia'));

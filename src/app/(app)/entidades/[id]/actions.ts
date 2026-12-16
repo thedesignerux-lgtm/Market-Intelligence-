@@ -159,6 +159,31 @@ export async function setProducts(entityId: string, _prev: ActionResult, formDat
   return { ok: true, error: null };
 }
 
+/** Validación manual de una tienda. «auto» vuelve a las reglas automáticas. */
+export async function setValidation(entityId: string, _prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (!canEditCrm(session.role)) return { ok: false, error: "Tu rol no permite validar." };
+  const parsed = z
+    .object({
+      entityId: uuid,
+      status: z.enum(["auto", "confirmada", "probable", "descartada"]),
+      reason: z.string().trim().max(300, "El motivo es demasiado largo."),
+    })
+    .safeParse({ entityId, status: formData.get("status"), reason: formData.get("reason") ?? "" });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos no válidos." };
+  if (parsed.data.reason && parsed.data.reason.length < 3) return { ok: false, error: "El motivo es demasiado corto." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_store_validation", {
+    p_entity: parsed.data.entityId,
+    p_status: parsed.data.status === "auto" ? null : parsed.data.status,
+    p_reason: parsed.data.reason || null,
+  });
+  if (error) return { ok: false, error: error.code === "42501" ? "Tu rol no permite validar." : "No se pudo guardar. Inténtalo de nuevo." };
+  revalidatePath(`/entidades/${entityId}`);
+  revalidatePath("/directorio");
+  return { ok: true, error: null };
+}
+
 /** Borrado definitivo (solo administradores). La importación no vuelve a crear la ficha. */
 export async function deleteEntity(entityId: string, _prev: ActionResult, _formData: FormData): Promise<ActionResult> {
   const session = await getSession();
