@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/hoy", label: "Contactar hoy" },
   { href: "/directorio", label: "Directorio" },
   { href: "/mapa", label: "Mapa" },
+  { href: "/oportunidades", label: "Oportunidades" },
   { href: "/seguimiento", label: "Seguimiento" },
   { href: "/importaciones", label: "Importaciones" },
   { href: "/duplicados", label: "Duplicados" },
