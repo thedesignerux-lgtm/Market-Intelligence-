@@ -128,7 +128,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
   const evidence = (evRes.data ?? []) as DisciplineEvidence[];
   const reviews = (revRes.data ?? []) as { discipline_id: string; assigned: boolean; decided_at: string }[];
   const reviewedAt = reviews[0]?.decided_at ?? null;
-  const suggestedByName = [...new Set(evidence.filter((v) => v.method === "nombre" || v.method === "web").map((v) => v.discipline_id))].filter(
+  const suggestedOnly = [...new Set(evidence.filter((v) => v.method === "nombre" || v.method === "web").map((v) => v.discipline_id))].filter(
     (d) => !assigned.some((a) => a.discipline_id === d),
   );
 
@@ -276,9 +276,9 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
                   {reviewedAt && <span className="text-[12px] text-ink-soft">Revisada a mano el {formatDate(reviewedAt)}</span>}
                 </div>
 
-                {suggestedByName.length > 0 && (
+                {suggestedOnly.length > 0 && (
                   <p className="text-[13px] text-ink-soft">
-                    El nombre o la web sugieren {suggestedByName.map((d) => DISCIPLINES[d] ?? d).join(", ")}, pero no hay otra evidencia: no se asigna hasta que alguien lo confirme.
+                    El nombre o la web sugieren {suggestedOnly.map((d) => DISCIPLINES[d] ?? d).join(", ")}, pero no hay otra evidencia: no se asigna hasta que alguien lo confirme.
                   </p>
                 )}
 
@@ -315,7 +315,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
                       kind={isClub ? "club" : "tienda"}
                       options={Object.entries(DISCIPLINES).map(([id, label]) => ({ id, label }))}
                       selected={assigned.map((a) => a.discipline_id)}
-                      suggested={suggestedByName}
+                      suggested={suggestedOnly}
                     />
                     {reviewedAt && (
                       <form action={resetDisciplines.bind(null, e.id)} className="mt-2">

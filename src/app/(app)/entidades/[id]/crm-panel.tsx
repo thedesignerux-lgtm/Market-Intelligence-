@@ -280,7 +280,7 @@ export function DisciplinesForm({
           <label key={o.id} className="flex items-center gap-2 text-[14px]">
             <input type="checkbox" name="discipline" value={o.id} defaultChecked={selected.includes(o.id)} />
             {o.label}
-            {suggested.includes(o.id) && !selected.includes(o.id) && <span className="text-[12px] text-ink-faint">(sugerida por el nombre)</span>}
+            {suggested.includes(o.id) && !selected.includes(o.id) && <span className="text-[12px] text-ink-faint">(sugerida)</span>}
           </label>
         ))}
       </fieldset>
