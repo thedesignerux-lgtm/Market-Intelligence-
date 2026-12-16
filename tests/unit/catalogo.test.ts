@@ -17,6 +17,9 @@ describe("catalogCategory", () => {
     [["Calculadora de Turbo"], null],
     [["Equipamiento para Ciclismo"], null],
     [[], null],
+    [["Ruedas y componentes Roval", "Tijas para Bici", "Componentes para Bicis"], "componentes"],
+    [["Ruedas y componentes Roval", "Ruedas de Bicis"], "ruedas"],
+    [["Herramientas del Tour", "Manillares de Bicicleta"], "componentes"],
   ])("%j → %s", (labels, expected) => {
     expect(catalogCategory(labels)).toBe(expected);
   });

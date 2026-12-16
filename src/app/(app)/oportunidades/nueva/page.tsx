@@ -5,6 +5,7 @@ import { DISCIPLINES } from "@/lib/labels";
 import { canEditCrm, getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { createOpportunity } from "../actions";
+import { type CatalogItem, ProductFields } from "./product-fields";
 
 export const metadata = { title: "Nueva oportunidad" };
 
@@ -34,11 +35,11 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
       ])
     : [null, null];
   // La API devuelve como mucho 1.000 filas por consulta.
-  const catalog: string[] = [];
+  const catalog: CatalogItem[] = [];
   if (club) {
     for (let from = 0; from < 20000; from += 1000) {
-      const { data } = await supabase.from("catalog_products").select("name").order("name").order("id").range(from, from + 999);
-      catalog.push(...(data ?? []).map((p) => p.name as string));
+      const { data } = await supabase.from("catalog_products").select("name, category_id, brand_id").order("name").order("id").range(from, from + 999);
+      catalog.push(...((data ?? []) as CatalogItem[]));
       if (!data || data.length < 1000) break;
     }
   }
@@ -92,45 +93,8 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
               {error === "datos" ? "Revisa los campos." : error === "categoria" ? "Elige una categoría." : "No se pudo guardar. Inténtalo de nuevo."}
             </ErrorNote>
           )}
-          <label className="flex flex-col gap-1">
-            <span className="label">Producto</span>
-            <input name="product" className="field" required minLength={3} maxLength={200} placeholder="Ej.: casco de carretera" list="catalogo" />
-            {catalog.length > 0 && (
-              <>
-                <datalist id="catalogo">
-                  {[...new Set(catalog)].map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-                <span className="text-[12px] text-ink-soft">
-                  Puedes elegir un producto del catálogo de GROPO: completa la marca y la categoría si las dejas vacías.
-                </span>
-              </>
-            )}
-          </label>
+          <ProductFields categories={categories?.data ?? []} brands={brands?.data ?? []} catalog={catalog} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1">
-              <span className="label">Categoría</span>
-              <select name="category" className="field" defaultValue="">
-                <option value="">La del catálogo o elige una</option>
-                {categories?.data?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="label">Marca (opcional)</span>
-              <select name="brand" className="field" defaultValue="">
-                <option value="">Cualquiera</option>
-                {brands?.data?.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
             <label className="flex flex-col gap-1">
               <span className="label">Modalidad (opcional)</span>
               <select name="discipline" className="field" defaultValue="">
