@@ -2,7 +2,7 @@
 // Uso: npm run enriquecer -- muestra.tsv informe.json marcas.json   (columnas de la muestra: id, nombre, web).
 // Desde un entorno con proxy, añadir NODE_USE_ENV_PROXY=1.
 import { readFile, writeFile } from "node:fs/promises";
-import { findBrands, findCategories, findDisciplines, looksLikeRental, parsePage, pickLinks, type BrandRef, type Page } from "../src/lib/domain/enriquecimiento";
+import { findBrands, findCategories, classifyBusiness, findDisciplines, parsePage, pickLinks, type BrandRef, type Page } from "../src/lib/domain/enriquecimiento";
 import { siteReader } from "./sources/web";
 
 const [input, output, brandsFile] = process.argv.slice(2);
@@ -11,7 +11,7 @@ if (!input || !output || !brandsFile) {
   process.exit(2);
 }
 const brands = JSON.parse(await readFile(brandsFile, "utf8")) as BrandRef[];
-const read = siteReader("MarketIntelligence/0.1 (+https://github.com/thedesignerux-lgtm/Market-Intelligence-)");
+const read = siteReader("Mozilla/5.0 (compatible; MarketIntelligence/0.1; +https://github.com/thedesignerux-lgtm/Market-Intelligence-)");
 // Perfiles en plataformas o artículos: no son la web de la tienda y sus menús no dicen qué vende.
 const NOT_OWN_SITE = /(^|\.)(facebook|instagram|twitter|youtube|tripadvisor|portalbici|comprarpormalaga|tuvozenpinares|paginasamarillas)\.[a-z]+$/;
 
@@ -32,7 +32,7 @@ async function analyze(line: string) {
     }
     const chars = pages.reduce((n, p) => n + p.text.length, 0);
     if (chars < 200) return { id, name, web, error: "sin texto legible (web hecha con JavaScript o vacía)" };
-    return { id, name, web, pages: pages.length, rental: looksLikeRental(pages[0]!, pages[0]!.url), brands: findBrands(pages, brands), categories: findCategories(pages), disciplines: findDisciplines(pages) };
+    return { id, name, web, pages: pages.length, business: classifyBusiness(pages), brands: findBrands(pages, brands), categories: findCategories(pages), disciplines: findDisciplines(pages) };
   } catch (err) {
     const e = err as Error & { cause?: { code?: string } };
     return { id, name, web, error: e.cause?.code ?? e.message };

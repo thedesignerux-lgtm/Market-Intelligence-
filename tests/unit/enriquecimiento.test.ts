@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findBrands, looksLikeRental, findCategories, findDisciplines, parsePage, pickLinks } from "../../src/lib/domain/enriquecimiento";
+import { findBrands, classifyBusiness, looksLikeRental, findCategories, findDisciplines, parsePage, pickLinks } from "../../src/lib/domain/enriquecimiento";
 import { isPublicAddress, robotsAllows } from "../../worker/sources/web";
 
 const brands = [
@@ -70,5 +70,22 @@ describe("ajustes tras la revisión manual", () => {
   it("avisa de un posible alquiler", () => {
     const p = parsePage("<title>Alquiler de bicicletas en Málaga</title>", "https://t.es/");
     expect(looksLikeRental(p, p.url)).toBe(true);
+  });
+});
+
+describe("cobertura de marcas y alquiler", () => {
+  const brands = [{ id: "trek", name: "Trek" }, { id: "ridley", name: "Ridley" }, { id: "kross", name: "Kross" }];
+  const ids = (html: string, url = "https://t.es/") => findBrands([parsePage(html, url)], brands).filter((b) => b.confidence === "alta").map((b) => b.id);
+
+  it("toma la marca del menú, de un filtro o del título de una imagen", () => {
+    expect(ids('<a href="/c/12">Trek</a><select><option>Ridley (4)</option></select><img src="/a.png" title="Kross">')).toEqual(["trek", "ridley", "kross"]);
+  });
+  it("no toma una palabra dudosa que solo aparece dentro de una frase", () => {
+    expect(ids('<a href="/blog">Rutas trek por la sierra</a>', "https://t.es/marcas/")).not.toContain("trek");
+  });
+  it("separa solo alquiler de tienda con alquiler", () => {
+    const rent = "<title>Alquiler de bicicletas</title>";
+    expect(classifyBusiness([parsePage(rent, "https://t.es/")])).toBe("solo_alquiler");
+    expect(classifyBusiness([parsePage(`${rent}<p>Venta de bicicletas y alquiler</p>`, "https://t.es/")])).toBe("venta_y_alquiler");
   });
 });

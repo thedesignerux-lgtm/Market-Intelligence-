@@ -18,6 +18,10 @@ export interface Page {
   /** Posibles logotipos o enlaces de marca: alt de imagen, nombre de fichero y final de cada enlace. */
   marks: string[];
   links: { href: string; text: string }[];
+  /** Entradas de menú, categorías y filtros: textos cortos de enlaces propios y opciones de desplegable. */
+  menu: string[];
+  /** La página ofrece comprar (carrito o frases de venta). */
+  sells: boolean;
 }
 export interface BrandRef {
   id: string;
@@ -42,13 +46,17 @@ const attr = (tag: string, name: string) => {
 };
 const lastSegment = (path: string) => path.split(/[?#]/)[0]!.replace(/\/+$/, "").split("/").pop() ?? "";
 
-const BRAND_SECTION = /(^|-)(marcas|marques|brands|markak)$/i;
+const BRAND_SECTION = /(^|-)(marcas|marques|brands|markak|distribuidores|distribuidor-oficial)$/i;
+
+const SELLS_TEXT = / (anadir al carrito|anadir a la cesta|afegir a la cistella|add to cart|add to basket|venta de bicicletas|venta de bicis|tienda de bicicletas|tienda de bicis|tienda de ciclismo|botiga de bicicletes|compra online|tienda online) /;
+const SELLS_HTML = /add_to_cart|add-to-cart|ajax_add_to_cart/i;
 
 export function parsePage(html: string, url: string): Page {
   const body = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1\s*>/gi, " ");
   const labels: string[] = [];
   const marks: string[] = [];
   const links: Page["links"] = [];
+  const menu: string[] = [];
   // Un texto largo o con cifras suele ser el nombre de un producto, no una sección de la tienda.
   const section = (t: string) => t.length <= 40 && !/\d/.test(t);
   for (const m of body.matchAll(/<(title|h[1-3])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)) {
@@ -71,9 +79,11 @@ export function parsePage(html: string, url: string): Page {
     }
     if (!/^https?:$/.test(abs.protocol)) continue;
     links.push({ href: abs.href, text });
+    const title = attr(open, "title");
     // Solo enlaces propios: el final de un enlace externo (redes, plataformas) no dice qué vende.
     if (abs.host === new URL(url).host) {
       marks.push(lastSegment(abs.pathname));
+      for (const t of [text, title]) if (t && t.length <= 30) menu.push(t);
       // En «…/marcas/cervelo/producto» la marca es el tramo que sigue a «marcas».
       const parts = abs.pathname.split("/");
       parts.forEach((part, i) => {
@@ -82,9 +92,14 @@ export function parsePage(html: string, url: string): Page {
     }
   }
   for (const m of body.matchAll(/<img\b[^>]*>/gi)) {
-    marks.push(attr(m[0], "alt"), lastSegment(attr(m[0], "data-src") || attr(m[0], "src")).replace(/\.[a-z0-9]+$/i, ""));
+    const src = attr(m[0], "data-src") || attr(m[0], "data-lazy-src") || attr(m[0], "src");
+    marks.push(attr(m[0], "alt"), attr(m[0], "title"), lastSegment(src).replace(/\.[a-z0-9]+$/i, ""));
   }
-  return { url, text: strip(body), labels: labels.filter(Boolean), marks: marks.filter(Boolean), links };
+  for (const m of body.matchAll(/<option\b[^>]*>([^<]{2,30})</gi)) menu.push(strip(m[1]!).replace(/\s*\(\d+\)$/, ""));
+  const text = strip(body);
+  // Los carritos suelen ir como icono: también se miran las clases y direcciones del HTML.
+  const sells = SELLS_TEXT.test(clean(`${text} ${labels.join(" ")}`)) || SELLS_HTML.test(body);
+  return { url, text, labels: labels.filter(Boolean), marks: marks.filter(Boolean), links, menu: menu.filter(Boolean), sells };
 }
 
 // Palabras corrientes, nombres o lugares: en el texto no prueban nada; solo cuentan como logotipo o enlace.
@@ -98,9 +113,12 @@ export function findBrands(pages: Page[], brands: BrandRef[]): Suggestion[] {
   for (const b of brands) {
     const keys = [b.name, ...(b.aliases ?? [])].map(clean);
     for (const p of pages) {
-      const mark = p.marks.find((m) => {
+      const onBrandPage = new URL(p.url).pathname.split("/").some((s) => BRAND_SECTION.test(s.replace(/\.[a-z]+$/i, "")));
+      const mark = [...p.marks, ...p.menu].find((m) => {
         const rest = clean(clean(m).replace(LOGO_NOISE, " "));
-        return keys.includes(rest) || keys.includes(clean(m));
+        if (keys.includes(rest) || keys.includes(clean(m))) return true;
+        // En la página de marcas, o si el fichero dice que es un logotipo, basta con que contenga el nombre.
+        return (onBrandPage || / (logo|logotipo|brand|marca) /.test(clean(m))) && !AMBIGUOUS.has(b.id) && keys.some((k) => clean(m).includes(k));
       });
       if (mark) {
         found.set(b.id, { id: b.id, confidence: "alta", evidence: `logotipo o enlace «${mark}»`, url: p.url });
@@ -108,14 +126,13 @@ export function findBrands(pages: Page[], brands: BrandRef[]): Suggestion[] {
       }
       if (AMBIGUOUS.has(b.id)) continue;
       // Una mención en la página de marcas de la tienda vale tanto como un logotipo.
-      const brandPage = new URL(p.url).pathname.split("/").some((s) => BRAND_SECTION.test(s.replace(/\.[a-z]+$/i, "")));
-      if (found.has(b.id) && !brandPage) continue;
+      if (found.has(b.id) && !onBrandPage) continue;
       const text = clean(p.text);
       const key = keys.find((k) => text.includes(k));
       if (key) {
         const i = text.indexOf(key);
-        found.set(b.id, { id: b.id, confidence: brandPage ? "alta" : "media", evidence: `«…${text.slice(Math.max(0, i - 50), i + key.length + 50).trim()}…»`, url: p.url });
-        if (brandPage) break;
+        found.set(b.id, { id: b.id, confidence: onBrandPage ? "alta" : "media", evidence: `«…${text.slice(Math.max(0, i - 50), i + key.length + 50).trim()}…»`, url: p.url });
+        if (onBrandPage) break;
       }
     }
   }
@@ -160,6 +177,15 @@ export function looksLikeRental(home: Page, url: string): boolean {
   return /alquiler|lloguer|rental|rentabike|biketours?/i.test(new URL(url).host) || RENTAL.test(clean(home.labels.slice(0, 2).join(" ")));
 }
 
+export type Business = "venta" | "venta_y_alquiler" | "solo_alquiler";
+
+/** Separa a quien solo alquila o hace rutas de la tienda que además alquila. Es una sugerencia para revisar. */
+export function classifyBusiness(pages: Page[]): Business {
+  const home = pages[0]!;
+  if (!looksLikeRental(home, home.url)) return "venta";
+  return pages.some((p) => p.sells) ? "venta_y_alquiler" : "solo_alquiler";
+}
+
 /** «alta» = la tienda lo destaca (menú, título, encabezado). Si solo aparece en el texto, no se sugiere. */
 function findTerms(pages: Page[], terms: Record<string, string>): Suggestion[] {
   const out: Suggestion[] = [];
@@ -181,11 +207,11 @@ export const findCategories = (pages: Page[]) => findTerms(pages, CATEGORY_TERMS
 export const findDisciplines = (pages: Page[]) => findTerms(pages, DISCIPLINE_TERMS);
 
 /** Páginas interiores que merece la pena leer: primero las de marcas, luego las de productos. */
-export function pickLinks(home: Page, max = 2): string[] {
+export function pickLinks(home: Page, max = 3): string[] {
   const host = new URL(home.url).host;
   const score = (l: Page["links"][number]) => {
     const s = clean(`${l.text} ${lastSegment(new URL(l.href).pathname)}`);
-    return / (marcas|marques|brands|markak) /.test(s) ? 3 : / (tienda|botiga|shop|productos|productes|bicicletas|bicicletes|bikes) /.test(s) ? 2 : 0;
+    return / (marcas|marques|brands|markak|distribuidores) /.test(s) ? 3 : / (tienda|botiga|shop|productos|productes|bicicletas|bicicletes|bikes) /.test(s) ? 2 : 0;
   };
   const best = home.links
     .filter((l) => new URL(l.href).host === host && !/\.(pdf|jpe?g|png|zip|webp)($|\?)/i.test(l.href))
