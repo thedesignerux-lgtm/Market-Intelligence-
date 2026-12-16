@@ -30,7 +30,7 @@ export async function ProductsSection({ entityId, canEdit }: { entityId: string;
       list
         .filter((o) => ids.includes(o.id))
         .map((o) => (
-          <span key={o.id} className={suggested.has(o.id) ? "tag border border-dashed border-line bg-paper text-ink" : "tag bg-pine-wash text-pine-strong"}>
+          <span key={o.id} className={suggested.has(o.id) ? "tag border border-dashed border-ink-soft bg-transparent text-ink" : "tag bg-pine-wash text-pine-strong"}>
             {o.name}
           </span>
         ))
