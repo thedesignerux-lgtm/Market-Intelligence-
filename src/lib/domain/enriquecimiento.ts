@@ -42,6 +42,8 @@ const attr = (tag: string, name: string) => {
 };
 const lastSegment = (path: string) => path.split(/[?#]/)[0]!.replace(/\/+$/, "").split("/").pop() ?? "";
 
+const BRAND_SECTION = /(^|-)(marcas|marques|brands|markak)$/i;
+
 export function parsePage(html: string, url: string): Page {
   const body = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1\s*>/gi, " ");
   const labels: string[] = [];
@@ -70,7 +72,14 @@ export function parsePage(html: string, url: string): Page {
     if (!/^https?:$/.test(abs.protocol)) continue;
     links.push({ href: abs.href, text });
     // Solo enlaces propios: el final de un enlace externo (redes, plataformas) no dice qué vende.
-    if (abs.host === new URL(url).host) marks.push(lastSegment(abs.pathname));
+    if (abs.host === new URL(url).host) {
+      marks.push(lastSegment(abs.pathname));
+      // En «…/marcas/cervelo/producto» la marca es el tramo que sigue a «marcas».
+      const parts = abs.pathname.split("/");
+      parts.forEach((part, i) => {
+        if (BRAND_SECTION.test(part) && parts[i + 1]) marks.push(parts[i + 1]!);
+      });
+    }
   }
   for (const m of body.matchAll(/<img\b[^>]*>/gi)) {
     marks.push(attr(m[0], "alt"), lastSegment(attr(m[0], "data-src") || attr(m[0], "src")).replace(/\.[a-z0-9]+$/i, ""));
@@ -79,9 +88,10 @@ export function parsePage(html: string, url: string): Page {
 }
 
 // Palabras corrientes, nombres o lugares: en el texto no prueban nada; solo cuentan como logotipo o enlace.
-const AMBIGUOUS = new Set(["bh", "conor", "cube", "elite", "factor", "fizik", "focus", "fox", "ghost", "giant", "giro", "liv", "look", "msc", "ridley", "santa_cruz", "scott", "trek", "abus", "dahon", "kask", "oakley"]);
+const AMBIGUOUS = new Set(["bh", "conor", "cube", "elite", "factor", "fizik", "focus", "fox", "ghost", "giant", "giro", "liv", "look", "msc", "ridley", "santa_cruz", "scott", "trek", "abus", "dahon", "kask", "oakley",
+  "amat", "el_gallo", "ges", "hope", "inverse", "pivot", "shiro"]);
 // Palabras que acompañan a un logotipo sin cambiar de qué marca es.
-const LOGO_NOISE = /\b(logo|logotipo|marca|brand|bikes?|bicicletas?|cycling|bicycles?|oficial|png|jpg|webp|svg|\d+x?\d*)\b/g;
+const LOGO_NOISE = /\b(logo|logotipo|marca|brand|bikes?|bicicletas?|cycling|bicycles?|oficial|png|jpg|webp|svg|white|black|blanco|negro|color|trans|horizontal|scaled|\d+x?\d*)\b/g;
 
 export function findBrands(pages: Page[], brands: BrandRef[]): Suggestion[] {
   const found = new Map<string, Suggestion>();
@@ -96,12 +106,16 @@ export function findBrands(pages: Page[], brands: BrandRef[]): Suggestion[] {
         found.set(b.id, { id: b.id, confidence: "alta", evidence: `logotipo o enlace «${mark}»`, url: p.url });
         break;
       }
-      if (AMBIGUOUS.has(b.id) || found.has(b.id)) continue;
+      if (AMBIGUOUS.has(b.id)) continue;
+      // Una mención en la página de marcas de la tienda vale tanto como un logotipo.
+      const brandPage = new URL(p.url).pathname.split("/").some((s) => BRAND_SECTION.test(s.replace(/\.[a-z]+$/i, "")));
+      if (found.has(b.id) && !brandPage) continue;
       const text = clean(p.text);
       const key = keys.find((k) => text.includes(k));
       if (key) {
         const i = text.indexOf(key);
-        found.set(b.id, { id: b.id, confidence: "media", evidence: `«…${text.slice(Math.max(0, i - 50), i + key.length + 50).trim()}…»`, url: p.url });
+        found.set(b.id, { id: b.id, confidence: brandPage ? "alta" : "media", evidence: `«…${text.slice(Math.max(0, i - 50), i + key.length + 50).trim()}…»`, url: p.url });
+        if (brandPage) break;
       }
     }
   }
@@ -140,6 +154,11 @@ const DISCIPLINE_TERMS: Record<string, string> = {
 };
 
 const RENTAL = / (alquiler|alquilar|alquila|lloguer|rent|rental|rentals|tour|tours|huren) /;
+
+/** El título o la descripción anuncian alquiler o rutas: quizá no venda. Es un aviso para revisarlo, no una decisión. */
+export function looksLikeRental(home: Page, url: string): boolean {
+  return /alquiler|lloguer|rental|rentabike|biketours?/i.test(new URL(url).host) || RENTAL.test(clean(home.labels.slice(0, 2).join(" ")));
+}
 
 /** «alta» = la tienda lo destaca (menú, título, encabezado). Si solo aparece en el texto, no se sugiere. */
 function findTerms(pages: Page[], terms: Record<string, string>): Suggestion[] {

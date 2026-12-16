@@ -2,7 +2,7 @@
 // Uso: npm run enriquecer -- muestra.tsv informe.json marcas.json   (columnas de la muestra: id, nombre, web).
 // Desde un entorno con proxy, añadir NODE_USE_ENV_PROXY=1.
 import { readFile, writeFile } from "node:fs/promises";
-import { findBrands, findCategories, findDisciplines, parsePage, pickLinks, type BrandRef, type Page } from "../src/lib/domain/enriquecimiento";
+import { findBrands, findCategories, findDisciplines, looksLikeRental, parsePage, pickLinks, type BrandRef, type Page } from "../src/lib/domain/enriquecimiento";
 import { siteReader } from "./sources/web";
 
 const [input, output, brandsFile] = process.argv.slice(2);
@@ -32,7 +32,7 @@ async function analyze(line: string) {
     }
     const chars = pages.reduce((n, p) => n + p.text.length, 0);
     if (chars < 200) return { id, name, web, error: "sin texto legible (web hecha con JavaScript o vacía)" };
-    return { id, name, web, pages: pages.length, brands: findBrands(pages, brands), categories: findCategories(pages), disciplines: findDisciplines(pages) };
+    return { id, name, web, pages: pages.length, rental: looksLikeRental(pages[0]!, pages[0]!.url), brands: findBrands(pages, brands), categories: findCategories(pages), disciplines: findDisciplines(pages) };
   } catch (err) {
     const e = err as Error & { cause?: { code?: string } };
     return { id, name, web, error: e.cause?.code ?? e.message };

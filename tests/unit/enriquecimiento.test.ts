@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findBrands, findCategories, findDisciplines, parsePage, pickLinks } from "../../src/lib/domain/enriquecimiento";
+import { findBrands, looksLikeRental, findCategories, findDisciplines, parsePage, pickLinks } from "../../src/lib/domain/enriquecimiento";
 import { isPublicAddress, robotsAllows } from "../../worker/sources/web";
 
 const brands = [
@@ -50,5 +50,25 @@ describe("lectura prudente", () => {
     expect(robotsAllows(robots, "/privado/x")).toBe(false);
     expect(robotsAllows(robots, "/privado/abierto")).toBe(true);
     expect(robotsAllows("User-agent: *\nDisallow: /", "/")).toBe(false);
+  });
+});
+
+describe("ajustes tras la revisión manual", () => {
+  const brands = [{ id: "scott", name: "Scott" }, { id: "santini", name: "Santini" }, { id: "cervelo", name: "Cervélo" }];
+  const ids = (html: string, url: string) => findBrands([parsePage(html, url)], brands).filter((b) => b.confidence === "alta").map((b) => b.id);
+
+  it("reconoce un logotipo con el color y el tamaño en el nombre del fichero", () => {
+    expect(ids('<img src="/SCOTT_LOGO_WHITE-1-350x227.webp">', "https://t.es/")).toEqual(["scott"]);
+  });
+  it("toma la marca de la ruta que sigue a «marcas»", () => {
+    expect(ids('<a href="/tienda/constructores-marcas/cervelo/caledonia-5/">ver</a>', "https://t.es/")).toEqual(["cervelo"]);
+  });
+  it("da por buena una mención en la página de marcas, pero no en otra", () => {
+    expect(ids("<p>Santini</p>", "https://t.es/marcas/index.html")).toEqual(["santini"]);
+    expect(ids("<p>Santini</p>", "https://t.es/blog/")).toEqual([]);
+  });
+  it("avisa de un posible alquiler", () => {
+    const p = parsePage("<title>Alquiler de bicicletas en Málaga</title>", "https://t.es/");
+    expect(looksLikeRental(p, p.url)).toBe(true);
   });
 });
