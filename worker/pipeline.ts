@@ -6,7 +6,7 @@ import type { Tx } from "./db";
 import type { NormalizedRecord } from "../src/lib/domain/records";
 import { DEFAULT_MATCH_CONFIG, scoreMatch, type MatchCandidate, type MatchConfig } from "../src/lib/domain/matching";
 
-export type IngestOutcome = "created" | "updated" | "unchanged" | "linked" | "created_for_review";
+export type IngestOutcome = "created" | "updated" | "unchanged" | "linked" | "created_for_review" | "excluded";
 
 export interface IngestContext {
   runId: string;
@@ -216,6 +216,13 @@ export async function ingestRecord(tx: Tx, record: NormalizedRecord, ctx: Ingest
   const hash = recordHash(record);
   // Serializa la ingesta por municipio: evita que dos tareas creen a la vez la misma entidad.
   await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`ingest:${record.municipalityCode ?? "none"}`]);
+
+  // Borrada a mano desde la ficha: no se vuelve a crear.
+  const excluded = await tx.query("select 1 from public.excluded_source_records where source_id = $1 and external_id = $2", [
+    record.sourceId,
+    record.externalId,
+  ]);
+  if (excluded.rowCount) return "excluded";
 
   const previous = await tx.query<{ payload_hash: string }>(
     "select payload_hash from public.source_records where source_id = $1 and external_id = $2 for update",

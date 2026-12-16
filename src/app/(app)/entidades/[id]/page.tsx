@@ -6,7 +6,7 @@ import { DISCIPLINE_METHOD, DISCIPLINES, ENTITY_TYPE, FIELD, METHOD, PRECISION, 
 import { canCurate, canEditCrm, getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { deleteNote, resetDisciplines } from "./actions";
-import { DisciplinesForm, NoteForm, RolesForm, StatusForm } from "./crm-panel";
+import { DeleteForm, DisciplinesForm, NoteForm, RolesForm, StatusForm } from "./crm-panel";
 
 interface Detail {
   id: string;
@@ -501,6 +501,8 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
               </div>
             )}
           </section>
+
+          {session.role === "admin" && <DeleteForm key={e.id} entityId={e.id} name={e.name} />}
 
           <p className="text-[12px] text-ink-faint">
             En la base desde {formatDate(e.first_seen_at)}. Datos de fuentes revisados el {formatDate(e.last_seen_at)}.

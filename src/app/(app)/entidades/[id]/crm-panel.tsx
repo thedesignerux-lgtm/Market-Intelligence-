@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { addNote, setCrmStatus, setDisciplines, setRoles, type ActionResult } from "./actions";
+import { addNote, deleteEntity, setCrmStatus, setDisciplines, setRoles, type ActionResult } from "./actions";
 
 interface Status {
   id: string;
@@ -294,5 +294,25 @@ export function DisciplinesForm({
       </div>
       <p className="text-[12px] text-ink-soft">Al guardar, tu revisión manda sobre la clasificación automática. Sin ninguna marcada, queda «Sin clasificar».</p>
     </form>
+  );
+}
+
+/** Eliminar la ficha, en dos pasos para evitar borrados por error. */
+export function DeleteForm({ entityId, name }: { entityId: string; name: string }) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(deleteEntity.bind(null, entityId), { ok: false, error: null });
+  return (
+    <details>
+      <summary className="btn-danger w-fit cursor-pointer list-none">Eliminar ficha</summary>
+      <form action={action} className="panel mt-3 flex flex-col gap-3 p-4">
+        <p className="text-[13px]">
+          Se borrará <strong>{name}</strong> con sus notas y seguimiento. No se puede deshacer y las próximas importaciones de sus
+          fuentes actuales no la volverán a crear.
+        </p>
+        <button className="btn-danger w-fit" disabled={pending}>
+          {pending ? "Eliminando…" : "Sí, eliminar definitivamente"}
+        </button>
+        {state.error && <p className="text-[13px] text-danger">{state.error}</p>}
+      </form>
+    </details>
   );
 }

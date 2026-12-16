@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSession, canEditCrm } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -134,4 +135,19 @@ export async function resetDisciplines(entityId: string): Promise<void> {
   await supabase.rpc("reset_entity_disciplines", { p_entity: entityId });
   revalidatePath(`/entidades/${entityId}`);
   revalidatePath("/directorio");
+}
+
+/** Borrado definitivo (solo administradores). La importación no vuelve a crear la ficha. */
+export async function deleteEntity(entityId: string, _prev: ActionResult, _formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { ok: false, error: "Solo un administrador puede eliminar fichas." };
+  if (!uuid.safeParse(entityId).success) return { ok: false, error: "Entidad no válida." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_entities_permanently", {
+    p_ids: [entityId],
+    p_reason: "Eliminada a mano desde la ficha",
+  });
+  if (error) return { ok: false, error: "No se pudo eliminar. Inténtalo de nuevo." };
+  revalidatePath("/", "layout");
+  redirect("/directorio");
 }

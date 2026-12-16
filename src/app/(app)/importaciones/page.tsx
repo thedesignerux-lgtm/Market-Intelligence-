@@ -14,6 +14,7 @@ const STAT_LABEL: Record<string, string> = {
   unchanged: "sin cambios",
   linked: "unidas a una ficha existente",
   created_for_review: "con posible duplicado",
+  excluded: "eliminadas a mano, no se recrean",
   failed_records: "con error",
   marked_missing: "ya no aparecen en la fuente",
 };
