@@ -7,6 +7,7 @@ import { canCurate, canEditCrm, getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { deleteNote, resetDisciplines } from "./actions";
 import { DeleteForm, DisciplinesForm, NoteForm, RolesForm, StatusForm } from "./crm-panel";
+import { ProductsSection } from "./products-panel";
 
 interface Detail {
   id: string;
@@ -429,6 +430,8 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
               <RolesForm entityId={e.id} roles={roles} canEdit={editable} canVerify={canCurate(session.role)} />
             </section>
           )}
+
+          {(e.entity_type === "comercio" || e.entity_type === "distribuidor") && <ProductsSection entityId={e.id} canEdit={editable && !e.merged_into} />}
 
           <section aria-labelledby="comercial" className="panel flex flex-col gap-5 p-4">
             <h2 id="comercial" className="text-[16px] font-semibold">

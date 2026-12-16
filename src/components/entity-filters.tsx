@@ -11,12 +11,14 @@ interface Props {
   /** Nombres de los territorios ya seleccionados, para los chips del selector. */
   territoryLabels?: Record<string, string>;
   statuses: { slug: string; label: string }[];
+  brands?: { id: string; name: string }[];
+  productCategories?: { id: string; name: string }[];
   /** Campos que se fijan desde fuera (p. ej. la pestaña de rol del resumen) y no se muestran. */
   hidden?: (keyof EntityFilters)[];
 }
 
 /** Búsqueda y filtros del directorio. Formulario GET: los filtros quedan en la URL y se pueden compartir. */
-export function EntityFilterForm({ action, filters: f, categories, territoryLabels, statuses, hidden = [] }: Props) {
+export function EntityFilterForm({ action, filters: f, categories, territoryLabels, statuses, brands, productCategories, hidden = [] }: Props) {
   const show = (k: keyof EntityFilters) => !hidden.includes(k);
   const active = Object.entries(f).some(([k, v]) => v && !hidden.includes(k as keyof EntityFilters));
   return (
@@ -54,6 +56,32 @@ export function EntityFilterForm({ action, filters: f, categories, territoryLabe
           ))}
         </select>
       </label>
+      {brands && (
+        <label className="flex min-w-[150px] flex-1 flex-col gap-1">
+          <span className="label">Marca</span>
+          <select name="marca" defaultValue={f.marca ?? ""} className="field">
+            <option value="">Todas</option>
+            {brands.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {productCategories && (
+        <label className="flex min-w-[150px] flex-1 flex-col gap-1">
+          <span className="label">Producto</span>
+          <select name="producto" defaultValue={f.producto ?? ""} className="field">
+            <option value="">Todos</option>
+            {productCategories.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="flex min-w-[140px] flex-1 flex-col gap-1">
         <span className="label">Estado</span>
         <select name="estado" defaultValue={f.estado ?? ""} className="field">

@@ -137,6 +137,28 @@ export async function resetDisciplines(entityId: string): Promise<void> {
   revalidatePath("/directorio");
 }
 
+/** Revisión manual de lo que vende una tienda: marcas (con alta de una nueva) y categorías de producto. */
+export async function setProducts(entityId: string, _prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (!canEditCrm(session.role)) return { ok: false, error: "Tu rol no permite clasificar." };
+  const slugs = (k: string) => formData.getAll(k).filter((v): v is string => typeof v === "string" && /^[a-z0-9_]{1,60}$/.test(v));
+  const parsed = z
+    .object({ entityId: uuid, newBrand: z.string().trim().max(60, "El nombre de la marca es demasiado largo.") })
+    .safeParse({ entityId, newBrand: formData.get("new_brand") ?? "" });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos no válidos." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_entity_products", {
+    p_entity: parsed.data.entityId,
+    p_brands: slugs("brand"),
+    p_categories: slugs("product_category"),
+    p_new_brand: parsed.data.newBrand || null,
+  });
+  if (error) return { ok: false, error: error.code === "42501" ? "Tu rol no permite clasificar." : "No se pudo guardar. Inténtalo de nuevo." };
+  revalidatePath(`/entidades/${entityId}`);
+  revalidatePath("/directorio");
+  return { ok: true, error: null };
+}
+
 /** Borrado definitivo (solo administradores). La importación no vuelve a crear la ficha. */
 export async function deleteEntity(entityId: string, _prev: ActionResult, _formData: FormData): Promise<ActionResult> {
   const session = await getSession();

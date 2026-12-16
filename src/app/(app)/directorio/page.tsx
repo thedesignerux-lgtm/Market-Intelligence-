@@ -26,11 +26,13 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   }
 
   const supabase = await createClient();
-  const [{ rows, error }, { data: categories }, territorios, { data: statuses }] = await Promise.all([
+  const [{ rows, error }, { data: categories }, territorios, { data: statuses }, { data: brands }, { data: productCategories }] = await Promise.all([
     searchEntities(supabase, session, f, { limit: PAGE_SIZE + 1, cursor }),
     supabase.from("categories").select("id, name, parent_id").order("sort"),
     territoryLabels(supabase, f.territorio),
     supabase.from("crm_statuses").select("slug, label").eq("workspace_id", session.workspaceId!).order("sort"),
+    supabase.from("brands").select("id, name").order("name"),
+    supabase.from("product_categories").select("id, name").order("sort"),
   ]);
 
   const page = rows.slice(0, PAGE_SIZE);
@@ -65,6 +67,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           categories={categories ?? []}
           territoryLabels={territorios}
           statuses={statuses ?? []}
+          brands={brands ?? []}
+          productCategories={productCategories ?? []}
         />
       </div>
 

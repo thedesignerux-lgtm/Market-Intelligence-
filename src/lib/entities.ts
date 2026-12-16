@@ -51,6 +51,10 @@ export interface EntityFilters {
   seguimiento?: string;
   /** Modalidad ciclista o «sin_clasificar». */
   modalidad?: string;
+  /** Marca que vende (tiendas y distribuidores). */
+  marca?: string;
+  /** Categoría de producto que vende. */
+  producto?: string;
 }
 
 export function readFilters(sp: Params): EntityFilters {
@@ -67,6 +71,8 @@ export function readFilters(sp: Params): EntityFilters {
   // que es quien sabe la relación madre/hija.
   const categoria = one(sp.categoria);
   const modalidad = one(sp.modalidad);
+  const marca = one(sp.marca);
+  const producto = one(sp.producto);
   return {
     q: one(sp.q)?.slice(0, 120),
     tipo: tipo && tipo in ENTITY_TYPE ? tipo : undefined,
@@ -77,6 +83,9 @@ export function readFilters(sp: Params): EntityFilters {
     rol: rol && rol in ROLE_FILTER ? rol : undefined,
     seguimiento: seguimiento && seguimiento in FOLLOW_FILTER ? seguimiento : undefined,
     modalidad: modalidad && modalidad in DISCIPLINE_FILTER ? modalidad : undefined,
+    // Los identificadores que no existan los ignora la consulta (no devuelven resultados).
+    marca: marca && /^[a-z0-9_]{1,60}$/.test(marca) ? marca : undefined,
+    producto: producto && /^[a-z_]{2,30}$/.test(producto) ? producto : undefined,
   };
 }
 
@@ -104,6 +113,8 @@ export async function searchEntities(
     p_role: f.rol,
     p_follow: f.seguimiento,
     p_disciplines: f.modalidad ? [f.modalidad] : undefined,
+    p_brands: f.marca ? [f.marca] : undefined,
+    p_product_categories: f.producto ? [f.producto] : undefined,
     p_limit: opts.limit,
     p_after_score: opts.cursor?.score,
     p_after_key: opts.cursor?.key,
