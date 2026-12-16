@@ -19,7 +19,8 @@
     "prebuild": "node scripts/copy-maplibre-worker.mjs",
     "cargar": "tsx worker/cargar-curados.ts",
     "previsualizar": "tsx worker/previsualizar.ts",
-    "enriquecer": "tsx worker/enriquecer.ts"
+    "enriquecer": "tsx worker/enriquecer.ts",
+    "sincronizar-catalogo": "tsx worker/sincronizar-catalogo.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
