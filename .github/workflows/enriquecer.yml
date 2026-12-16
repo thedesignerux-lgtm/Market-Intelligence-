@@ -1,0 +1,29 @@
+# Lee las webs de las tiendas y guarda sugerencias de marcas, productos y modalidades.
+# Se lanza a mano: Actions → «Enriquecer tiendas» → «Run workflow». Usa el secreto DATABASE_URL.
+name: Enriquecer tiendas
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: enriquecer
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  enriquecer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CONTACT: https://github.com/thedesignerux-lgtm/Market-Intelligence-
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run -s enriquecer
